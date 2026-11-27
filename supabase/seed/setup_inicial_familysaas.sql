@@ -28,8 +28,8 @@ BEGIN
   IF v_plan_id IS NOT NULL AND NOT EXISTS (
     SELECT 1 FROM hogar.suscripciones WHERE hogar_id = v_hogar_id
   ) THEN
-    INSERT INTO hogar.suscripciones (hogar_id, plan_id, fecha_inicio, fecha_vencimiento, estado_pago)
-    VALUES (v_hogar_id, v_plan_id, CURRENT_DATE, CURRENT_DATE + INTERVAL '30 days', 'al_dia');
+    INSERT INTO hogar.suscripciones (hogar_id, plan_id, inicio, vencimiento, estado_pago)
+    VALUES (v_hogar_id, v_plan_id, CURRENT_DATE, (CURRENT_DATE + INTERVAL '30 days')::date, 'al_dia');
   END IF;
 
   -- 4. Poblar catálogo base peruano y lugares
