@@ -1,13 +1,16 @@
 import {
   ArrowDown,
   ArrowUp,
+  Check,
   Layers,
   MapPin,
   Package,
+  Pencil,
   Plus,
   Search,
   Tag,
   Trash2,
+  X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useHogar } from "@/context/HogarContext";
@@ -23,18 +26,26 @@ export function CatalogPage() {
     lugares,
     tiposLista,
     addProducto,
+    updateProducto,
     removeProducto,
     addCategoria,
+    updateCategoria,
+    removeCategoria,
     reorderCategoria,
     addLugar,
+    updateLugar,
     removeLugar,
     addTipoLista,
+    updateTipoLista,
     removeTipoLista,
     session,
   } = useHogar();
 
-  const isOwner = session.usuario?.rol === "propietario";
+  const canManage =
+    session.usuario?.rol === "propietario" ||
+    session.usuario?.rol === "comprador";
   const [activeTab, setActiveTab] = useState<CatalogTab>("productos");
+  const [feedback, setFeedback] = useState<string | null>(null);
 
   // Productos state
   const [searchProd, setSearchProd] = useState("");
@@ -43,16 +54,29 @@ export function CatalogPage() {
   const [newProdCat, setNewProdCat] = useState(categorias[0]?.id ?? "");
   const [newProdUnit, setNewProdUnit] = useState("unidad");
   const [newProdIcon, setNewProdIcon] = useState("📦");
+  const [editingProdId, setEditingProdId] = useState<string | null>(null);
+  const [editProdDraft, setEditProdDraft] = useState({
+    nombre: "",
+    categoriaId: "",
+    unidad: "",
+    icono: "📦",
+  });
 
   // Categorías state
   const [newCatName, setNewCatName] = useState("");
   const [newCatIcon, setNewCatIcon] = useState("📦");
+  const [editingCatId, setEditingCatId] = useState<string | null>(null);
+  const [editCatDraft, setEditCatDraft] = useState({ nombre: "", icono: "📦" });
 
   // Lugares state
   const [newLugar, setNewLugar] = useState("");
+  const [editingLugarId, setEditingLugarId] = useState<string | null>(null);
+  const [editLugarDraft, setEditLugarDraft] = useState("");
 
   // Tipos state
   const [newTipo, setNewTipo] = useState("");
+  const [editingTipo, setEditingTipo] = useState<string | null>(null);
+  const [editTipoDraft, setEditTipoDraft] = useState("");
 
   const filteredProducts = useMemo(() => {
     const q = searchProd.trim().toLowerCase();
@@ -83,8 +107,8 @@ export function CatalogPage() {
           Catálogo y configuración
         </h1>
         <p className="mt-1 text-sm text-ink-muted">
-          Administra los productos disponibles, el orden de categorías, tus
-          lugares habituales y los tipos de lista.
+          Agrega, edita o elimina productos, categorías, lugares habituales y
+          tipos de lista.
         </p>
 
         <div
@@ -101,7 +125,10 @@ export function CatalogPage() {
                 type="button"
                 role="tab"
                 aria-selected={selected}
-                onClick={() => setActiveTab(tab.id)}
+                onClick={() => {
+                  setActiveTab(tab.id);
+                  setFeedback(null);
+                }}
                 className={`tap-press flex min-h-10 items-center gap-2 rounded-xl px-3.5 text-xs font-bold ${
                   selected
                     ? "bg-brand text-white"
@@ -123,6 +150,12 @@ export function CatalogPage() {
             );
           })}
         </div>
+
+        {feedback && (
+          <p className="mt-3 rounded-xl bg-no-encontrado-soft px-3 py-2 text-xs font-semibold text-no-encontrado">
+            {feedback}
+          </p>
+        )}
       </div>
 
       {/* Tab: Productos */}
@@ -160,73 +193,167 @@ export function CatalogPage() {
             </div>
           </div>
 
-          {/* Alta rápida de producto */}
-          <div className="rounded-xl border border-border-subtle bg-canvas p-3">
-            <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-muted">
-              Agregar producto al catálogo
-            </p>
-            <div className="grid gap-2 sm:grid-cols-12">
-              <input
-                type="text"
-                value={newProdName}
-                onChange={(e) => setNewProdName(e.target.value)}
-                placeholder="Nombre del producto (ej. Agua mineral 600ml)"
-                className="min-h-10 rounded-xl border border-border-subtle bg-surface px-3 text-sm sm:col-span-4"
-              />
-              <select
-                aria-label="Categoría del producto"
-                value={newProdCat}
-                onChange={(e) => setNewProdCat(e.target.value)}
-                className="min-h-10 rounded-xl border border-border-subtle bg-surface px-3 text-sm sm:col-span-3"
-              >
-                {categorias.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.icono} {c.nombre}
-                  </option>
-                ))}
-              </select>
-              <input
-                type="text"
-                value={newProdUnit}
-                onChange={(e) => setNewProdUnit(e.target.value)}
-                placeholder="Unidad (kg, botella)"
-                className="min-h-10 rounded-xl border border-border-subtle bg-surface px-3 text-sm sm:col-span-2"
-              />
-              <select
-                aria-label="Ícono"
-                value={newProdIcon}
-                onChange={(e) => setNewProdIcon(e.target.value)}
-                className="min-h-10 rounded-xl border border-border-subtle bg-surface px-2 text-center text-base sm:col-span-1"
-              >
-                {QUICK_ICONS.map((ic) => (
-                  <option key={ic} value={ic}>
-                    {ic}
-                  </option>
-                ))}
-              </select>
-              <button
-                type="button"
-                disabled={!newProdName.trim()}
-                onClick={() => {
-                  addProducto({
-                    nombre: newProdName,
-                    categoriaId: newProdCat || categorias[0]?.id || "cat-1",
-                    icono: newProdIcon,
-                    unidad: newProdUnit || "unidad",
-                  });
-                  setNewProdName("");
-                }}
-                className="tap-press flex min-h-10 items-center justify-center gap-1 rounded-xl bg-brand px-3 text-xs font-bold text-white hover:bg-brand-hover disabled:opacity-50 sm:col-span-2"
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Agregar
-              </button>
+          {canManage && (
+            <div className="rounded-xl border border-border-subtle bg-canvas p-3">
+              <p className="mb-2 text-xs font-bold uppercase tracking-wide text-ink-muted">
+                Agregar producto al catálogo
+              </p>
+              <div className="grid gap-2 sm:grid-cols-12">
+                <input
+                  type="text"
+                  value={newProdName}
+                  onChange={(e) => setNewProdName(e.target.value)}
+                  placeholder="Nombre del producto (ej. Agua mineral 600ml)"
+                  className="min-h-10 rounded-xl border border-border-subtle bg-surface px-3 text-sm sm:col-span-4"
+                />
+                <select
+                  aria-label="Categoría del producto"
+                  value={newProdCat}
+                  onChange={(e) => setNewProdCat(e.target.value)}
+                  className="min-h-10 rounded-xl border border-border-subtle bg-surface px-3 text-sm sm:col-span-3"
+                >
+                  {categorias.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.icono} {c.nombre}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  value={newProdUnit}
+                  onChange={(e) => setNewProdUnit(e.target.value)}
+                  placeholder="Unidad (kg, botella)"
+                  className="min-h-10 rounded-xl border border-border-subtle bg-surface px-3 text-sm sm:col-span-2"
+                />
+                <select
+                  aria-label="Ícono"
+                  value={newProdIcon}
+                  onChange={(e) => setNewProdIcon(e.target.value)}
+                  className="min-h-10 rounded-xl border border-border-subtle bg-surface px-2 text-center text-base sm:col-span-1"
+                >
+                  {QUICK_ICONS.map((ic) => (
+                    <option key={ic} value={ic}>
+                      {ic}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  disabled={!newProdName.trim()}
+                  onClick={() => {
+                    addProducto({
+                      nombre: newProdName,
+                      categoriaId: newProdCat || categorias[0]?.id || "cat-1",
+                      icono: newProdIcon,
+                      unidad: newProdUnit || "unidad",
+                    });
+                    setNewProdName("");
+                  }}
+                  className="tap-press flex min-h-10 items-center justify-center gap-1 rounded-xl bg-brand px-3 text-xs font-bold text-white hover:bg-brand-hover disabled:opacity-50 sm:col-span-2"
+                >
+                  <Plus className="h-4 w-4" aria-hidden="true" />
+                  Agregar
+                </button>
+              </div>
             </div>
-          </div>
+          )}
 
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {filteredProducts.map((p) => {
               const cat = categorias.find((c) => c.id === p.categoria_id);
+              const isEditing = editingProdId === p.id;
+
+              if (isEditing) {
+                return (
+                  <div
+                    key={p.id}
+                    className="space-y-2 rounded-xl border border-brand/40 bg-brand-soft/30 p-3 sm:col-span-2 lg:col-span-3"
+                  >
+                    <div className="grid gap-2 sm:grid-cols-12">
+                      <input
+                        type="text"
+                        value={editProdDraft.nombre}
+                        onChange={(e) =>
+                          setEditProdDraft((prev) => ({
+                            ...prev,
+                            nombre: e.target.value,
+                          }))
+                        }
+                        aria-label="Editar nombre de producto"
+                        className="min-h-10 rounded-xl border border-border-subtle bg-surface px-3 text-sm sm:col-span-4"
+                      />
+                      <select
+                        value={editProdDraft.categoriaId}
+                        onChange={(e) =>
+                          setEditProdDraft((prev) => ({
+                            ...prev,
+                            categoriaId: e.target.value,
+                          }))
+                        }
+                        aria-label="Editar categoría de producto"
+                        className="min-h-10 rounded-xl border border-border-subtle bg-surface px-3 text-sm sm:col-span-3"
+                      >
+                        {categorias.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.icono} {c.nombre}
+                          </option>
+                        ))}
+                      </select>
+                      <input
+                        type="text"
+                        value={editProdDraft.unidad}
+                        onChange={(e) =>
+                          setEditProdDraft((prev) => ({
+                            ...prev,
+                            unidad: e.target.value,
+                          }))
+                        }
+                        aria-label="Editar unidad"
+                        className="min-h-10 rounded-xl border border-border-subtle bg-surface px-3 text-sm sm:col-span-2"
+                      />
+                      <select
+                        value={editProdDraft.icono}
+                        onChange={(e) =>
+                          setEditProdDraft((prev) => ({
+                            ...prev,
+                            icono: e.target.value,
+                          }))
+                        }
+                        aria-label="Editar ícono"
+                        className="min-h-10 rounded-xl border border-border-subtle bg-surface px-2 text-center text-base sm:col-span-1"
+                      >
+                        {QUICK_ICONS.map((ic) => (
+                          <option key={ic} value={ic}>
+                            {ic}
+                          </option>
+                        ))}
+                      </select>
+                      <div className="flex gap-1.5 sm:col-span-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            updateProducto(p.id, editProdDraft);
+                            setEditingProdId(null);
+                          }}
+                          className="flex min-h-10 flex-1 items-center justify-center gap-1 rounded-xl bg-brand px-2 text-xs font-bold text-white"
+                        >
+                          <Check className="h-3.5 w-3.5" />
+                          Guardar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingProdId(null)}
+                          aria-label="Cancelar edición"
+                          className="flex min-h-10 w-10 items-center justify-center rounded-xl border border-border-subtle bg-surface text-ink-muted"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              }
+
               return (
                 <div
                   key={p.id}
@@ -245,15 +372,33 @@ export function CatalogPage() {
                       </p>
                     </div>
                   </div>
-                  {isOwner && (
-                    <button
-                      type="button"
-                      onClick={() => removeProducto(p.id)}
-                      aria-label={`Quitar ${p.nombre}`}
-                      className="rounded-lg p-1.5 text-ink-muted hover:bg-no-encontrado-soft hover:text-no-encontrado"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
+                  {canManage && (
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingProdId(p.id);
+                          setEditProdDraft({
+                            nombre: p.nombre,
+                            categoriaId: p.categoria_id,
+                            unidad: p.unidad_defecto,
+                            icono: p.icono,
+                          });
+                        }}
+                        aria-label={`Editar ${p.nombre}`}
+                        className="rounded-lg p-1.5 text-ink-muted hover:bg-brand-soft hover:text-brand"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeProducto(p.id)}
+                        aria-label={`Eliminar ${p.nombre}`}
+                        className="rounded-lg p-1.5 text-ink-muted hover:bg-no-encontrado-soft hover:text-no-encontrado"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
                   )}
                 </div>
               );
@@ -274,7 +419,7 @@ export function CatalogPage() {
             </p>
           </div>
 
-          {isOwner && (
+          {canManage && (
             <div className="flex flex-wrap gap-2">
               <select
                 aria-label="Ícono de categoría"
@@ -311,38 +456,127 @@ export function CatalogPage() {
           )}
 
           <div className="grid gap-2 sm:grid-cols-2">
-            {categorias.map((cat, idx) => (
-              <div
-                key={cat.id}
-                className="flex items-center justify-between rounded-xl border border-border-subtle bg-canvas px-3.5 py-2.5"
-              >
-                <span className="text-sm font-semibold text-ink">
-                  {cat.icono} {cat.nombre}
-                </span>
-                {isOwner && (
-                  <div className="flex gap-1">
+            {categorias.map((cat, idx) => {
+              const isEditing = editingCatId === cat.id;
+
+              if (isEditing) {
+                return (
+                  <div
+                    key={cat.id}
+                    className="flex flex-wrap items-center gap-2 rounded-xl border border-brand/40 bg-brand-soft/30 p-2.5"
+                  >
+                    <select
+                      aria-label="Editar ícono de categoría"
+                      value={editCatDraft.icono}
+                      onChange={(e) =>
+                        setEditCatDraft((prev) => ({
+                          ...prev,
+                          icono: e.target.value,
+                        }))
+                      }
+                      className="min-h-10 rounded-xl border border-border-subtle bg-surface px-2 text-base"
+                    >
+                      {QUICK_ICONS.map((ic) => (
+                        <option key={ic} value={ic}>
+                          {ic}
+                        </option>
+                      ))}
+                    </select>
+                    <input
+                      type="text"
+                      value={editCatDraft.nombre}
+                      onChange={(e) =>
+                        setEditCatDraft((prev) => ({
+                          ...prev,
+                          nombre: e.target.value,
+                        }))
+                      }
+                      aria-label="Editar nombre de categoría"
+                      className="min-h-10 min-w-0 flex-1 rounded-xl border border-border-subtle bg-surface px-3 text-sm"
+                    />
                     <button
                       type="button"
-                      disabled={idx === 0}
-                      onClick={() => reorderCategoria(cat.id, -1)}
-                      aria-label={`Subir ${cat.nombre}`}
-                      className="rounded-lg border border-border-subtle bg-surface p-1.5 text-ink-muted disabled:opacity-30"
+                      onClick={() => {
+                        updateCategoria(cat.id, editCatDraft);
+                        setEditingCatId(null);
+                      }}
+                      className="flex min-h-10 items-center gap-1 rounded-xl bg-brand px-3 text-xs font-bold text-white"
                     >
-                      <ArrowUp className="h-4 w-4" />
+                      <Check className="h-3.5 w-3.5" />
+                      Guardar
                     </button>
                     <button
                       type="button"
-                      disabled={idx === categorias.length - 1}
-                      onClick={() => reorderCategoria(cat.id, 1)}
-                      aria-label={`Bajar ${cat.nombre}`}
-                      className="rounded-lg border border-border-subtle bg-surface p-1.5 text-ink-muted disabled:opacity-30"
+                      onClick={() => setEditingCatId(null)}
+                      aria-label="Cancelar"
+                      className="flex min-h-10 w-10 items-center justify-center rounded-xl border border-border-subtle bg-surface text-ink-muted"
                     >
-                      <ArrowDown className="h-4 w-4" />
+                      <X className="h-4 w-4" />
                     </button>
                   </div>
-                )}
-              </div>
-            ))}
+                );
+              }
+
+              return (
+                <div
+                  key={cat.id}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-border-subtle bg-canvas px-3.5 py-2.5"
+                >
+                  <span className="truncate text-sm font-semibold text-ink">
+                    {cat.icono} {cat.nombre}
+                  </span>
+                  {canManage && (
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        disabled={idx === 0}
+                        onClick={() => reorderCategoria(cat.id, -1)}
+                        aria-label={`Subir ${cat.nombre}`}
+                        className="rounded-lg border border-border-subtle bg-surface p-1.5 text-ink-muted disabled:opacity-30"
+                      >
+                        <ArrowUp className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        disabled={idx === categorias.length - 1}
+                        onClick={() => reorderCategoria(cat.id, 1)}
+                        aria-label={`Bajar ${cat.nombre}`}
+                        className="rounded-lg border border-border-subtle bg-surface p-1.5 text-ink-muted disabled:opacity-30"
+                      >
+                        <ArrowDown className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setFeedback(null);
+                          setEditingCatId(cat.id);
+                          setEditCatDraft({
+                            nombre: cat.nombre,
+                            icono: cat.icono,
+                          });
+                        }}
+                        aria-label={`Editar ${cat.nombre}`}
+                        className="rounded-lg p-1.5 text-ink-muted hover:bg-brand-soft hover:text-brand"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const res = removeCategoria(cat.id);
+                          if (!res.ok) setFeedback(res.error ?? null);
+                          else setFeedback(null);
+                        }}
+                        aria-label={`Eliminar ${cat.nombre}`}
+                        className="rounded-lg p-1.5 text-ink-muted hover:bg-no-encontrado-soft hover:text-no-encontrado"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </section>
       )}
@@ -359,7 +593,7 @@ export function CatalogPage() {
             </p>
           </div>
 
-          {isOwner && (
+          {canManage && (
             <div className="flex gap-2">
               <input
                 type="text"
@@ -384,24 +618,77 @@ export function CatalogPage() {
           )}
 
           <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
-            {lugares.map((l) => (
-              <div
-                key={l.id}
-                className="flex items-center justify-between rounded-xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-sm font-semibold text-ink"
-              >
-                <span>{l.nombre}</span>
-                {isOwner && (
-                  <button
-                    type="button"
-                    onClick={() => removeLugar(l.id)}
-                    aria-label={`Eliminar lugar ${l.nombre}`}
-                    className="rounded-lg p-1 text-ink-muted hover:bg-no-encontrado-soft hover:text-no-encontrado"
+            {lugares.map((l) => {
+              const isEditing = editingLugarId === l.id;
+
+              if (isEditing) {
+                return (
+                  <div
+                    key={l.id}
+                    className="flex items-center gap-1.5 rounded-xl border border-brand/40 bg-brand-soft/30 p-2"
                   >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-            ))}
+                    <input
+                      type="text"
+                      value={editLugarDraft}
+                      onChange={(e) => setEditLugarDraft(e.target.value)}
+                      aria-label="Editar lugar"
+                      className="min-h-9 min-w-0 flex-1 rounded-lg border border-border-subtle bg-surface px-2.5 text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateLugar(l.id, editLugarDraft);
+                        setEditingLugarId(null);
+                      }}
+                      aria-label="Guardar lugar"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand text-white"
+                    >
+                      <Check className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingLugarId(null)}
+                      aria-label="Cancelar"
+                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border-subtle bg-surface text-ink-muted"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                );
+              }
+
+              return (
+                <div
+                  key={l.id}
+                  className="flex items-center justify-between gap-2 rounded-xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-sm font-semibold text-ink"
+                >
+                  <span className="truncate">{l.nombre}</span>
+                  {canManage && (
+                    <div className="flex shrink-0 items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingLugarId(l.id);
+                          setEditLugarDraft(l.nombre);
+                        }}
+                        aria-label={`Editar lugar ${l.nombre}`}
+                        className="rounded-lg p-1 text-ink-muted hover:bg-brand-soft hover:text-brand"
+                      >
+                        <Pencil className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeLugar(l.id)}
+                        aria-label={`Eliminar lugar ${l.nombre}`}
+                        className="rounded-lg p-1 text-ink-muted hover:bg-no-encontrado-soft hover:text-no-encontrado"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </section>
       )}
@@ -419,7 +706,7 @@ export function CatalogPage() {
             </p>
           </div>
 
-          {isOwner && (
+          {canManage && (
             <div className="flex gap-2">
               <input
                 type="text"
@@ -444,24 +731,79 @@ export function CatalogPage() {
           )}
 
           <div className="flex flex-wrap gap-2">
-            {tiposLista.map((t) => (
-              <div
-                key={t}
-                className="flex items-center gap-2 rounded-xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-sm font-semibold text-ink"
-              >
-                <span>{t}</span>
-                {isOwner && tiposLista.length > 1 && (
-                  <button
-                    type="button"
-                    onClick={() => removeTipoLista(t)}
-                    aria-label={`Eliminar tipo ${t}`}
-                    className="rounded-lg p-1 text-ink-muted hover:bg-no-encontrado-soft hover:text-no-encontrado"
+            {tiposLista.map((t) => {
+              const isEditing = editingTipo === t;
+
+              if (isEditing) {
+                return (
+                  <div
+                    key={t}
+                    className="flex items-center gap-1.5 rounded-xl border border-brand/40 bg-brand-soft/30 p-1.5"
                   >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-            ))}
+                    <input
+                      type="text"
+                      value={editTipoDraft}
+                      onChange={(e) => setEditTipoDraft(e.target.value)}
+                      aria-label="Editar tipo de lista"
+                      className="min-h-9 rounded-lg border border-border-subtle bg-surface px-2.5 text-sm"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        updateTipoLista(t, editTipoDraft);
+                        setEditingTipo(null);
+                      }}
+                      aria-label="Guardar tipo"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg bg-brand text-white"
+                    >
+                      <Check className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingTipo(null)}
+                      aria-label="Cancelar"
+                      className="flex h-9 w-9 items-center justify-center rounded-lg border border-border-subtle bg-surface text-ink-muted"
+                    >
+                      <X className="h-4 w-4" />
+                    </button>
+                  </div>
+                );
+              }
+
+              return (
+                <div
+                  key={t}
+                  className="flex items-center gap-2 rounded-xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-sm font-semibold text-ink"
+                >
+                  <span>{t}</span>
+                  {canManage && (
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingTipo(t);
+                          setEditTipoDraft(t);
+                        }}
+                        aria-label={`Editar tipo ${t}`}
+                        className="rounded-lg p-1 text-ink-muted hover:bg-brand-soft hover:text-brand"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      {tiposLista.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() => removeTipoLista(t)}
+                          aria-label={`Eliminar tipo ${t}`}
+                          className="rounded-lg p-1 text-ink-muted hover:bg-no-encontrado-soft hover:text-no-encontrado"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </section>
       )}

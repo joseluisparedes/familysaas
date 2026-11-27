@@ -103,12 +103,25 @@ interface HogarContextValue {
     icono: string;
     unidad: string;
   }) => Producto;
+  updateProducto: (
+    id: string,
+    input: {
+      nombre: string;
+      categoriaId: string;
+      icono: string;
+      unidad: string;
+    },
+  ) => void;
   removeProducto: (id: string) => void;
   addCategoria: (input: { nombre: string; icono: string }) => void;
+  updateCategoria: (id: string, input: { nombre: string; icono: string }) => void;
+  removeCategoria: (id: string) => { ok: boolean; error?: string };
   reorderCategoria: (id: string, dir: -1 | 1) => void;
   addLugar: (nombre: string) => void;
+  updateLugar: (id: string, nombre: string) => void;
   removeLugar: (id: string) => void;
   addTipoLista: (nombre: string) => void;
+  updateTipoLista: (oldName: string, newName: string) => void;
   removeTipoLista: (nombre: string) => void;
   createCiclo: (input: {
     nombre: string;
@@ -1077,6 +1090,32 @@ export function HogarProvider({ children }: { children: ReactNode }) {
     return nuevo;
   };
 
+  const updateProducto = (
+    id: string,
+    input: {
+      nombre: string;
+      categoriaId: string;
+      icono: string;
+      unidad: string;
+    },
+  ) => {
+    const clean = input.nombre.trim();
+    if (!clean) return;
+    setProductos((prev) =>
+      prev.map((p) =>
+        p.id === id
+          ? {
+              ...p,
+              nombre: clean,
+              categoria_id: input.categoriaId,
+              icono: input.icono || p.icono,
+              unidad_defecto: input.unidad.trim() || "unidad",
+            }
+          : p,
+      ),
+    );
+  };
+
   const removeProducto = (id: string) => {
     setProductos((prev) =>
       prev.map((p) => (p.id === id ? { ...p, activo: false } : p)),
@@ -1095,6 +1134,34 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       orden: maxOrden + 1,
     };
     setCategorias((prev) => [...prev, nueva]);
+  };
+
+  const updateCategoria = (
+    id: string,
+    input: { nombre: string; icono: string },
+  ) => {
+    const clean = input.nombre.trim();
+    if (!clean) return;
+    setCategorias((prev) =>
+      prev.map((c) =>
+        c.id === id ? { ...c, nombre: clean, icono: input.icono || c.icono } : c,
+      ),
+    );
+  };
+
+  const removeCategoria = (id: string) => {
+    const hasProducts = productos.some(
+      (p) => p.hogar_id === currentHogarId && p.activo && p.categoria_id === id,
+    );
+    if (hasProducts) {
+      return {
+        ok: false,
+        error:
+          "No se puede eliminar esta categoría porque tiene productos asignados.",
+      };
+    }
+    setCategorias((prev) => prev.filter((c) => c.id !== id));
+    return { ok: true };
   };
 
   const reorderCategoria = (id: string, dir: -1 | 1) => {
@@ -1126,6 +1193,14 @@ export function HogarProvider({ children }: { children: ReactNode }) {
     setLugares((prev) => [...prev, nuevo]);
   };
 
+  const updateLugar = (id: string, nombre: string) => {
+    const clean = nombre.trim();
+    if (!clean) return;
+    setLugares((prev) =>
+      prev.map((l) => (l.id === id ? { ...l, nombre: clean } : l)),
+    );
+  };
+
   const removeLugar = (id: string) => {
     setLugares((prev) =>
       prev.map((l) => (l.id === id ? { ...l, activo: false } : l)),
@@ -1139,6 +1214,15 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       prev.some((t) => t.toLowerCase() === clean.toLowerCase())
         ? prev
         : [...prev, clean],
+    );
+  };
+
+  const updateTipoLista = (oldName: string, newName: string) => {
+    const clean = newName.trim();
+    if (!clean) return;
+    setTiposLista((prev) => prev.map((t) => (t === oldName ? clean : t)));
+    setCiclos((prev) =>
+      prev.map((c) => (c.tipo === oldName ? { ...c, tipo: clean } : c)),
     );
   };
 
@@ -1564,12 +1648,17 @@ export function HogarProvider({ children }: { children: ReactNode }) {
         toggleItemFalta,
         updateItemNote,
         addProducto,
+        updateProducto,
         removeProducto,
         addCategoria,
+        updateCategoria,
+        removeCategoria,
         reorderCategoria,
         addLugar,
+        updateLugar,
         removeLugar,
         addTipoLista,
+        updateTipoLista,
         removeTipoLista,
         createCiclo,
         startCompraEnLugar,
