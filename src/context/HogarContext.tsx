@@ -603,7 +603,25 @@ function loadPersistedSession(): SessionState {
   try {
     const raw = window.localStorage.getItem(`${STORAGE_KEY}_session`);
     if (!raw) return { mode: "guest" };
-    return JSON.parse(raw) as SessionState;
+    const parsed = JSON.parse(raw) as SessionState;
+    // Si Supabase está activo, invalidar sesiones antiguas con IDs maqueta (ej. "u-prop")
+    if (
+      isSupabaseConfigured &&
+      parsed.mode === "household" &&
+      parsed.usuario?.id &&
+      !parsed.usuario.id.includes("-")
+    ) {
+      return { mode: "guest" };
+    }
+    if (
+      isSupabaseConfigured &&
+      parsed.mode === "household" &&
+      parsed.usuario?.id &&
+      parsed.usuario.id.length < 20
+    ) {
+      return { mode: "guest" };
+    }
+    return parsed;
   } catch {
     return { mode: "guest" };
   }

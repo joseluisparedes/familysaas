@@ -59,7 +59,12 @@ export async function rpcAppLogin(
     p_correo: correo,
     p_clave: clave,
   });
-  if (error || !data) return null;
+  if (error) {
+    return { ok: false, error: `Error de conexión Supabase: ${error.message}` };
+  }
+  if (!data) {
+    return { ok: false, error: "Respuesta vacía del servidor." };
+  }
   return data as AppLoginResult;
 }
 
