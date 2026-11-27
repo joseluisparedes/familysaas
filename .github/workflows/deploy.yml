@@ -32,7 +32,7 @@ jobs:
 
       - name: Build static bundle
         env:
-          VITE_BASE_PATH: /FamilySaaS/
+          VITE_BASE_PATH: /familysaas/
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL || 'https://gftvhbhckrzkgpchnfjm.supabase.co' }}
           VITE_SUPABASE_ANON_KEY: ${{ vars.VITE_SUPABASE_ANON_KEY }}
         run: npm run build
