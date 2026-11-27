@@ -1,0 +1,338 @@
+[
+  {
+    "id": "E1-T1",
+    "title": "Inicializar PWA React, tokens de diseño y App Shell",
+    "epic": "01-foundation-auth",
+    "dependencies": [],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN `npm run build` se ejecuta THE SYSTEM SHALL generar `dist/index.html` y `dist/sw.js` sin errores de TypeScript.",
+      "WHEN `npm run lint` se ejecuta THE SYSTEM SHALL salir con código 0 incluyendo `@theme` de Tailwind v4.",
+      "WHEN Playwright renderiza `/` en 1440x900 y 390x844 THE SYSTEM SHALL cumplir `scrollWidth <= clientWidth` y cero errores de consola."
+    ],
+    "verify": [
+      "npm run typecheck",
+      "npm run lint",
+      "npm run build"
+    ],
+    "checkpoint": "step-01-scaffold-pwa",
+    "files": [
+      "index.html",
+      "src/main.tsx",
+      "src/App.tsx",
+      "src/styles/tokens.css",
+      "src/components/layout/AppShell.tsx",
+      "tests/e2e/smoke.spec.ts"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E1-T2",
+    "title": "Crear esquema Postgres hogar, políticas RLS y seed peruano",
+    "epic": "01-foundation-auth",
+    "dependencies": ["E1-T1"],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN se aplica la migración inicial THE SYSTEM SHALL crear todas las tablas en el esquema `hogar` con RLS habilitado (`relrowsecurity = true`).",
+      "WHEN un usuario del Hogar A consulta `hogar.productos` o `hogar.ciclos` del Hogar B THE SYSTEM SHALL devolver 0 filas.",
+      "WHEN se crea un hogar nuevo THE SYSTEM SHALL copiar el catálogo base peruano y categorías iniciales al hogar."
+    ],
+    "verify": [
+      "npm run test -- tests/unit/schema-sql.test.ts"
+    ],
+    "checkpoint": "step-02-schema-rls",
+    "files": [
+      "supabase/migrations/202611250001_hogar_schema.sql",
+      "supabase/migrations/202611250002_hogar_rls.sql",
+      "supabase/seed/catalogo_base_pe.sql",
+      "src/lib/supabase.ts",
+      "tests/unit/schema-sql.test.ts"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E1-T3",
+    "title": "Implementar Módulo 0 Login (Hogar+Usuario), sesión 30d y 2FA",
+    "epic": "01-foundation-auth",
+    "dependencies": ["E1-T2"],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN un usuario anónimo navega a una ruta protegida THE SYSTEM SHALL redirigir a `#/login`.",
+      "WHEN un usuario del hogar ingresa código de hogar, usuario y contraseña válidos THE SYSTEM SHALL iniciar sesión persistente y cargar su rol.",
+      "WHEN un Super Admin inicia sesión THE SYSTEM SHALL exigir verificación MFA TOTP antes de habilitar `#/platform`."
+    ],
+    "verify": [
+      "npm run typecheck",
+      "npm run test -- tests/unit/auth.test.ts"
+    ],
+    "checkpoint": "step-03-auth-login",
+    "files": [
+      "src/features/auth/LoginPage.tsx",
+      "src/features/auth/PlatformLoginPage.tsx",
+      "src/features/auth/AuthContext.tsx",
+      "src/features/auth/ProtectedRoute.tsx",
+      "tests/unit/auth.test.ts"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E1-T4",
+    "title": "Implementar gestión de usuarios del hogar y Edge Function",
+    "epic": "01-foundation-auth",
+    "dependencies": ["E1-T3"],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN el Propietario crea un usuario Solicitante o Comprador THE SYSTEM SHALL invocar la Edge Function sin cerrar la sesión del Propietario.",
+      "WHEN el Propietario intenta desactivar al único Propietario activo THE SYSTEM SHALL rechazar la operación con error de validación (RF-0.11).",
+      "WHEN un usuario cambia su propia contraseña THE SYSTEM SHALL actualizar su credencial en Supabase Auth."
+    ],
+    "verify": [
+      "npm run typecheck",
+      "npm run test -- tests/unit/users.test.ts"
+    ],
+    "checkpoint": "step-04-gestion-usuarios",
+    "files": [
+      "supabase/functions/manage-household-user/index.ts",
+      "src/features/users/UsersPage.tsx",
+      "src/features/users/UserFormModal.tsx",
+      "tests/unit/users.test.ts"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E2-T1",
+    "title": "Construir Módulo P Panel Super Admin y alta de hogares",
+    "epic": "02-platform-modulo-p",
+    "dependencies": ["E1-T3"],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN el Super Admin crea un hogar con Propietario y plan THE SYSTEM SHALL crear el hogar, suscripción, acceso inicial y catálogo base.",
+      "WHEN el Super Admin suspende o reactiva un hogar THE SYSTEM SHALL actualizar `estado` y registrar la acción en `auditoria_plataforma`.",
+      "WHEN un usuario de hogar intenta acceder a `#/platform` THE SYSTEM SHALL denegar acceso y redirigir a la app familiar."
+    ],
+    "verify": [
+      "npm run typecheck",
+      "npm run test -- tests/unit/platform-hogares.test.ts"
+    ],
+    "checkpoint": "step-05-platform-hogares",
+    "files": [
+      "supabase/functions/platform-admin/index.ts",
+      "src/features/platform/PlatformLayout.tsx",
+      "src/features/platform/HogaresPage.tsx",
+      "src/features/platform/CreateHogarModal.tsx",
+      "tests/unit/platform-hogares.test.ts"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E2-T2",
+    "title": "Implementar planes, catálogo de módulos y excepciones por hogar",
+    "epic": "02-platform-modulo-p",
+    "dependencies": ["E2-T1"],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN el Super Admin desactiva el módulo Compras para el Hogar B THE SYSTEM SHALL ocultar el módulo del menú del Hogar B sin afectar al Hogar A.",
+      "WHEN el Hogar B intenta consultar endpoints de Compras con módulo desactivado THE SYSTEM SHALL rechazar la lectura/escritura por RLS."
+    ],
+    "verify": [
+      "npm run typecheck",
+      "npm run test -- tests/unit/entitlements.test.ts"
+    ],
+    "checkpoint": "step-06-planes-modulos",
+    "files": [
+      "src/features/platform/PlanesPage.tsx",
+      "src/features/platform/HogarModulesDrawer.tsx",
+      "src/hooks/useModuleAccess.ts",
+      "tests/unit/entitlements.test.ts"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E2-T3",
+    "title": "Implementar suscripciones, pagos manuales y suspensión por mora",
+    "epic": "02-platform-modulo-p",
+    "dependencies": ["E2-T1"],
+    "priority": "p1",
+    "acceptance": [
+      "WHEN el Super Admin registra un pago manual (Yape/Plin/Transferencia) THE SYSTEM SHALL guardar el pago y actualizar `estado_pago = al_dia`.",
+      "WHEN una suscripción supera el plazo de gracia vencido THE SYSTEM SHALL marcar el hogar como `suspendido` mediante la Edge Function programada."
+    ],
+    "verify": [
+      "npm run typecheck",
+      "npm run test -- tests/unit/billing-manual.test.ts"
+    ],
+    "checkpoint": "step-07-pagos-mora",
+    "files": [
+      "supabase/functions/check-overdue-households/index.ts",
+      "src/features/platform/SuscripcionesPage.tsx",
+      "src/features/platform/RegisterPaymentModal.tsx",
+      "tests/unit/billing-manual.test.ts"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E2-T4",
+    "title": "Construir indicadores globales, auditoría y perfil Soporte",
+    "epic": "02-platform-modulo-p",
+    "dependencies": ["E2-T2", "E2-T3"],
+    "priority": "p1",
+    "acceptance": [
+      "WHEN se abre el dashboard de Módulo P THE SYSTEM SHALL mostrar conteo de hogares por estado, por plan, inactivos (30d) e ingresos del mes.",
+      "WHEN un usuario con perfil `soporte` accede a Módulo P THE SYSTEM SHALL ocultar el módulo de cobros y bloquear mutaciones."
+    ],
+    "verify": [
+      "npm run typecheck",
+      "npm run test -- tests/unit/platform-metrics.test.ts"
+    ],
+    "checkpoint": "step-08-indicadores-auditoria",
+    "files": [
+      "src/features/platform/DashboardPlatformPage.tsx",
+      "src/features/platform/AuditoriaPage.tsx",
+      "tests/unit/platform-metrics.test.ts"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E3-T1",
+    "title": "Implementar catálogo, categorías, lugares y detector de duplicados",
+    "epic": "03-compras-modulo-1",
+    "dependencies": ["E1-T4", "E2-T2"],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN el Solicitante escribe un producto similar a uno existente (ej. 'papa amarilla') THE SYSTEM SHALL mostrar alerta de posible duplicado antes de guardar.",
+      "WHEN el Propietario ordena categorías o lugares de compra THE SYSTEM SHALL persistir `orden` y reflejarlo en las pantallas."
+    ],
+    "verify": [
+      "npm run typecheck",
+      "npm run test -- tests/unit/catalog.test.ts"
+    ],
+    "checkpoint": "step-09-catalogo-lugares",
+    "files": [
+      "src/features/catalog/CatalogPage.tsx",
+      "src/features/catalog/AddProductModal.tsx",
+      "src/features/catalog/CategoriesPlacesPage.tsx",
+      "src/lib/duplicateCheck.ts",
+      "tests/unit/catalog.test.ts"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E3-T2",
+    "title": "Implementar ciclos de compra, recurrencia, traslado e historial",
+    "epic": "03-compras-modulo-1",
+    "dependencies": ["E3-T1"],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN el Comprador cierra un ciclo con ítems pendientes o no encontrados THE SYSTEM SHALL ofrecer trasladarlos a otro ciclo abierto o crear uno nuevo.",
+      "WHEN se crea un ciclo copiando uno anterior THE SYSTEM SHALL duplicar los productos base del ciclo origen en estado `pendiente_de_comprar`."
+    ],
+    "verify": [
+      "npm run typecheck",
+      "npm run test -- tests/unit/cycles.test.ts"
+    ],
+    "checkpoint": "step-10-ciclos-historial",
+    "files": [
+      "src/features/cycles/CyclesPage.tsx",
+      "src/features/cycles/CreateCycleModal.tsx",
+      "src/features/cycles/CycleHistoryDetailPage.tsx",
+      "tests/unit/cycles.test.ts"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E3-T3",
+    "title": "Construir pantalla Solicitante '¿Qué falta?' de un toque",
+    "epic": "03-compras-modulo-1",
+    "dependencies": ["E3-T2"],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN la ayudante toca una tarjeta de producto THE SYSTEM SHALL alternar su pedido en el ciclo abierto con un solo toque y actualizar 'Has pedido N productos'.",
+      "WHEN un ítem ya está marcado como `comprado` THE SYSTEM SHALL impedir que el Solicitante lo elimine o modifique (RF-1.21)."
+    ],
+    "verify": [
+      "npm run typecheck",
+      "npm run test -- tests/unit/solicitante.test.ts"
+    ],
+    "checkpoint": "step-11-pantalla-solicitante",
+    "files": [
+      "src/features/solicitante/QueFaltaPage.tsx",
+      "src/features/solicitante/ProductGridCard.tsx",
+      "src/features/solicitante/ItemNotePopover.tsx",
+      "tests/unit/solicitante.test.ts"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E3-T4",
+    "title": "Construir pantalla Comprador, recorrido por lugares y resumen",
+    "epic": "03-compras-modulo-1",
+    "dependencies": ["E3-T2"],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN el Comprador pulsa 'Estoy en...' y elige un lugar THE SYSTEM SHALL pasar el ciclo a `en_compra` y registrar `lugar_id` automáticamente al marcar `comprado`.",
+      "WHEN el Comprador activa la vista 'Lo que falta por comprar' THE SYSTEM SHALL filtrar todos los ítems cuyo estado != `comprado`."
+    ],
+    "verify": [
+      "npm run typecheck",
+      "npm run test -- tests/unit/comprador.test.ts"
+    ],
+    "checkpoint": "step-12-pantalla-comprador",
+    "files": [
+      "src/features/comprador/CompraEnRutaPage.tsx",
+      "src/features/comprador/PlaceSelectorSheet.tsx",
+      "src/features/comprador/PriceQuantitySheet.tsx",
+      "src/features/comprador/CloseRoundSummaryModal.tsx",
+      "tests/unit/comprador.test.ts"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E3-T5",
+    "title": "Agregar Supabase Realtime y cola offline IndexedDB",
+    "epic": "03-compras-modulo-1",
+    "dependencies": ["E3-T3", "E3-T4"],
+    "priority": "p0",
+    "acceptance": [
+      "WHEN el Comprador marca estados sin conexión THE SYSTEM SHALL encolar las mutaciones en IndexedDB y sincronizarlas al recuperar señal.",
+      "WHEN el Solicitante agrega un producto durante `en_compra` THE SYSTEM SHALL reflejarlo y resaltarlo en la lista del Comprador vía Realtime."
+    ],
+    "verify": [
+      "npm run typecheck",
+      "npm run test -- tests/unit/offline-queue.test.ts"
+    ],
+    "checkpoint": "step-13-realtime-offline",
+    "files": [
+      "src/lib/offlineQueue.ts",
+      "src/hooks/useRealtimeCycle.ts",
+      "src/components/SyncStatusBadge.tsx",
+      "tests/unit/offline-queue.test.ts"
+    ],
+    "status": "pending"
+  },
+  {
+    "id": "E3-T6",
+    "title": "Implementar Push PWA, exportar PDF/WhatsApp y E2E Playwright",
+    "epic": "03-compras-modulo-1",
+    "dependencies": ["E3-T5"],
+    "priority": "p1",
+    "acceptance": [
+      "WHEN el usuario pulsa compartir ciclo THE SYSTEM SHALL generar texto formateado para WhatsApp y archivo PDF descargable.",
+      "WHEN se ejecuta `npm run test:e2e` THE SYSTEM SHALL validar flujos críticos en 1440x900 y 390x844 sin solapamientos ni errores de consola."
+    ],
+    "verify": [
+      "npm run lint",
+      "npm run typecheck",
+      "npm run test",
+      "npm run build",
+      "npm run test:e2e"
+    ],
+    "checkpoint": "step-14-push-export-e2e",
+    "files": [
+      "supabase/functions/send-push-notification/index.ts",
+      "src/lib/exportCycle.ts",
+      "src/hooks/usePushNotifications.ts",
+      "tests/e2e/hogar-flows.spec.ts"
+    ],
+    "status": "pending"
+  }
+]

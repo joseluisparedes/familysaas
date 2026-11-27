@@ -1,0 +1,552 @@
+import {
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  ClipboardList,
+  LayoutGrid,
+  List,
+  Lock,
+  ShoppingBag,
+  XCircle,
+} from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useParams } from "react-router-dom";
+import { useHogar } from "@/context/HogarContext";
+import { formatPen } from "@/lib/exportCycle";
+import { isSupabaseConfigured, supabase } from "@/lib/supabase";
+import type { Ciclo, EstadoItem, ItemCiclo, Producto } from "@/types/hogar";
+
+export function SharedListPage() {
+  const { token = "" } = useParams<{ token: string }>();
+  const { getSharedListByToken, markItemByShareToken } = useHogar();
+
+  const [onlyPending, setOnlyPending] = useState(false);
+  const [viewMode, setViewMode] = useState<"list" | "cards">("list");
+  const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
+  const [remoteShared, setRemoteShared] = useState<{
+    ciclo: Ciclo;
+    hogarNombre: string;
+    items: Array<{
+      item: ItemCiclo;
+      producto: Producto;
+      categoriaNombre: string;
+    }>;
+  } | null>(null);
+  const [loadingRemote, setLoadingRemote] = useState(false);
+
+  const localShared = getSharedListByToken(token);
+  const shared = localShared ?? remoteShared;
+
+  useEffect(() => {
+    if (localShared || !isSupabaseConfigured || !token) return;
+    let active = true;
+    const loadRemote = async () => {
+      setLoadingRemote(true);
+      try {
+        const { data } = await supabase.rpc("get_shared_list_by_token", {
+          p_token: token,
+        });
+        if (active && data) {
+          setRemoteShared(data as typeof remoteShared);
+        }
+      } finally {
+        if (active) setLoadingRemote(false);
+      }
+    };
+    void loadRemote();
+    return () => {
+      active = false;
+    };
+  }, [localShared, token]);
+
+  const summary = useMemo(() => {
+    if (!shared) {
+      return { total: 0, comprados: 0, noDisponibles: 0, pendientes: 0, gastoCentimos: 0 };
+    }
+    let comprados = 0;
+    let noDisponibles = 0;
+    let pendientes = 0;
+    let gastoCentimos = 0;
+    for (const { item } of shared.items) {
+      if (item.estado === "comprado") {
+        comprados += 1;
+        gastoCentimos += item.precio_centimos ?? 0;
+      } else if (item.estado === "no_encontrado") {
+        noDisponibles += 1;
+      } else {
+        pendientes += 1;
+      }
+    }
+    return {
+      total: shared.items.length,
+      comprados,
+      noDisponibles,
+      pendientes,
+      gastoCentimos,
+    };
+  }, [shared]);
+
+  if (!shared) {
+    if (loadingRemote) {
+      return (
+        <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
+          <p className="text-sm font-semibold text-ink-muted">
+            Cargando lista compartida...
+          </p>
+        </div>
+      );
+    }
+    return (
+      <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 py-8">
+        <div className="w-full max-w-md rounded-2xl border border-border-subtle bg-surface p-8 text-center shadow-xs">
+          <AlertCircle
+            className="mx-auto h-10 w-10 text-no-encontrado"
+            aria-hidden="true"
+          />
+          <h1 className="mt-3 font-display text-xl font-extrabold text-ink">
+            Lista no encontrada
+          </h1>
+          <p className="mt-1.5 text-sm text-ink-muted">
+            Este enlace no corresponde a ninguna lista activa o fue eliminado.
+            Pide al dueño que te envíe el enlace actualizado.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const { ciclo, hogarNombre, items } = shared;
+  const isClosed = ciclo.estado === "cerrado";
+  const progressPct =
+    summary.total > 0
+      ? Math.round(((summary.comprados + summary.noDisponibles) / summary.total) * 100)
+      : 0;
+
+  const visibleItems = onlyPending
+    ? items.filter(({ item }) => item.estado === "pendiente_de_comprar")
+    : items;
+
+  const applyRemoteOrLocalMark = (
+    itemId: string,
+    estado: EstadoItem,
+    precioCentimos?: number,
+  ) => {
+    if (localShared) {
+      markItemByShareToken({ token, itemId, estado, precioCentimos });
+      return;
+    }
+    setRemoteShared((prev) =>
+      prev
+        ? {
+            ...prev,
+            items: prev.items.map((entry) =>
+              entry.item.id === itemId
+                ? {
+                    ...entry,
+                    item: {
+                      ...entry.item,
+                      estado,
+                      precio_centimos:
+                        precioCentimos ?? entry.item.precio_centimos,
+                    },
+                  }
+                : entry,
+            ),
+          }
+        : prev,
+    );
+    if (isSupabaseConfigured) {
+      void supabase.rpc("mark_shared_item_by_token", {
+        p_token: token,
+        p_item_id: itemId,
+        p_estado: estado,
+        p_precio_centimos: precioCentimos ?? null,
+      });
+    }
+  };
+
+  const handleToggleBought = (itemId: string, currentlyBought: boolean) => {
+    if (isClosed) return;
+    const rawPrice = priceDrafts[itemId];
+    const parsedCentimos =
+      rawPrice && !Number.isNaN(Number(rawPrice)) && Number(rawPrice) > 0
+        ? Math.round(Number(rawPrice) * 100)
+        : undefined;
+
+    applyRemoteOrLocalMark(
+      itemId,
+      currentlyBought ? "pendiente_de_comprar" : "comprado",
+      parsedCentimos,
+    );
+  };
+
+  const handleMarkUnavailable = (itemId: string, currentlyUnavailable: boolean) => {
+    if (isClosed) return;
+    applyRemoteOrLocalMark(
+      itemId,
+      currentlyUnavailable ? "pendiente_de_comprar" : "no_encontrado",
+    );
+  };
+
+  return (
+    <div className="min-h-screen bg-canvas pb-12 text-ink">
+      {/* Cabecera compacta sin menú SaaS */}
+      <header className="sticky top-0 z-20 border-b border-border-subtle bg-surface/95 px-4 py-3.5 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-brand">
+              <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
+              Lista compartida · {hogarNombre}
+            </p>
+            <h1 className="truncate font-display text-lg font-extrabold text-ink">
+              {ciclo.nombre}
+            </h1>
+          </div>
+          <div className="shrink-0 rounded-xl bg-brand-soft px-3 py-1.5 text-right">
+            <p className="text-[11px] font-semibold text-brand">Avance</p>
+            <p className="font-display text-sm font-extrabold text-brand tabular-nums-pen">
+              {summary.comprados}/{summary.total}
+            </p>
+          </div>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-2xl space-y-4 px-4 pt-4">
+        {isClosed && (
+          <div className="flex items-center gap-2.5 rounded-2xl border border-border-subtle bg-surface-subtle p-4 text-sm font-semibold text-ink-muted">
+            <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
+            Esta lista ya fue cerrada. Solo puedes ver el resumen final.
+          </div>
+        )}
+
+        {/* Resumen y barra de progreso */}
+        <section className="rounded-2xl border border-border-subtle bg-surface p-4 shadow-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+            <span className="text-comprado">
+              {summary.comprados} comprados
+            </span>
+            <span className="text-no-encontrado">
+              {summary.noDisponibles} no disponibles
+            </span>
+            <span className="text-falta">
+              {summary.pendientes} por comprar
+            </span>
+          </div>
+          <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-surface-subtle">
+            <div
+              className="h-full rounded-full bg-comprado transition-[width] duration-200"
+              style={{ width: `${progressPct}%` }}
+            />
+          </div>
+          {ciclo.notas && (
+            <p className="mt-3 rounded-xl bg-canvas px-3 py-2 text-xs text-ink-muted">
+              <span className="font-bold text-ink">Nota del pedido:</span>{" "}
+              {ciclo.notas}
+            </p>
+          )}
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setOnlyPending((prev) => !prev)}
+                className={`tap-press min-h-9 rounded-xl px-3 py-1.5 text-xs font-bold ${
+                  onlyPending
+                    ? "bg-brand text-white"
+                    : "border border-border-subtle bg-canvas text-ink-muted"
+                }`}
+              >
+                {onlyPending
+                  ? "Mostrando solo pendientes"
+                  : "Ver solo lo que falta"}
+              </button>
+
+              <div
+                role="group"
+                aria-label="Modo de visualización"
+                className="inline-flex rounded-xl border border-border-subtle bg-canvas p-0.5"
+              >
+                <button
+                  type="button"
+                  onClick={() => setViewMode("list")}
+                  aria-pressed={viewMode === "list"}
+                  className={`tap-press flex min-h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-bold ${
+                    viewMode === "list"
+                      ? "bg-surface text-ink shadow-xs"
+                      : "text-ink-muted"
+                  }`}
+                >
+                  <List className="h-3.5 w-3.5" aria-hidden="true" />
+                  Lista
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode("cards")}
+                  aria-pressed={viewMode === "cards"}
+                  className={`tap-press flex min-h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-bold ${
+                    viewMode === "cards"
+                      ? "bg-surface text-ink shadow-xs"
+                      : "text-ink-muted"
+                  }`}
+                >
+                  <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
+                  Cards
+                </button>
+              </div>
+            </div>
+
+            {summary.gastoCentimos > 0 && (
+              <p className="text-xs font-bold text-ink tabular-nums-pen">
+                Total anotado: {formatPen(summary.gastoCentimos)}
+              </p>
+            )}
+          </div>
+        </section>
+
+        {/* Lista de productos para marcar con 1 toque */}
+        {visibleItems.length === 0 ? (
+          <div className="rounded-2xl border border-border-subtle bg-surface p-8 text-center">
+            <CheckCircle2
+              className="mx-auto h-10 w-10 text-comprado"
+              aria-hidden="true"
+            />
+            <p className="mt-2 font-display text-base font-bold text-ink">
+              {items.length === 0
+                ? "Aún no hay productos en esta lista"
+                : "¡No queda nada pendiente!"}
+            </p>
+            <p className="mt-1 text-xs text-ink-muted">
+              El dueño ya puede ver el estado actualizado en su pantalla.
+            </p>
+          </div>
+        ) : viewMode === "cards" ? (
+          <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+            {visibleItems.map(({ item, producto, categoriaNombre }) => {
+              const isBought = item.estado === "comprado";
+              const isUnavailable = item.estado === "no_encontrado";
+
+              return (
+                <li
+                  key={item.id}
+                  className={`flex flex-col justify-between rounded-2xl border p-3 transition-colors ${
+                    isBought
+                      ? "border-comprado/40 bg-comprado-soft/60"
+                      : isUnavailable
+                        ? "border-no-encontrado/30 bg-no-encontrado-soft/60"
+                        : "border-border-subtle bg-surface"
+                  }`}
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <span
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-canvas text-2xl"
+                        aria-hidden="true"
+                      >
+                        {producto.icono}
+                      </span>
+                      {!isClosed && !isBought && (
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          step="0.10"
+                          min="0"
+                          placeholder="S/"
+                          aria-label={`Precio opcional para ${producto.nombre}`}
+                          value={
+                            priceDrafts[item.id] ??
+                            (item.precio_centimos
+                              ? (item.precio_centimos / 100).toFixed(2)
+                              : "")
+                          }
+                          onChange={(e) =>
+                            setPriceDrafts((prev) => ({
+                              ...prev,
+                              [item.id]: e.target.value,
+                            }))
+                          }
+                          className="min-h-8 w-16 rounded-lg border border-border-subtle bg-canvas px-1.5 text-right font-mono text-xs text-ink focus:border-brand focus:outline-none"
+                        />
+                      )}
+                    </div>
+
+                    <p
+                      className={`mt-2.5 font-display text-sm font-extrabold leading-snug ${
+                        isBought
+                          ? "text-comprado line-through"
+                          : isUnavailable
+                            ? "text-no-encontrado"
+                            : "text-ink"
+                      }`}
+                    >
+                      {producto.nombre}
+                    </p>
+                    <p className="mt-0.5 truncate text-[11px] text-ink-muted">
+                      {item.cantidad_solicitada || categoriaNombre}
+                    </p>
+                    {item.nota && (
+                      <p className="mt-1 line-clamp-2 rounded-lg bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink">
+                        {item.nota}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="mt-3 flex flex-col gap-1.5">
+                    <button
+                      type="button"
+                      disabled={isClosed}
+                      onClick={() => handleToggleBought(item.id, isBought)}
+                      className={`tap-press flex min-h-10 w-full items-center justify-center gap-1 rounded-xl px-2 text-xs font-bold disabled:opacity-60 ${
+                        isBought
+                          ? "bg-comprado text-white"
+                          : "bg-brand text-white hover:bg-brand-hover"
+                      }`}
+                    >
+                      <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{isBought ? "Comprado" : "Comprar"}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={isClosed}
+                      onClick={() =>
+                        handleMarkUnavailable(item.id, isUnavailable)
+                      }
+                      className={`tap-press flex min-h-9 w-full items-center justify-center gap-1 rounded-xl px-2 text-[11px] font-bold disabled:opacity-60 ${
+                        isUnavailable
+                          ? "bg-no-encontrado text-white"
+                          : "border border-border-subtle bg-canvas text-ink-muted hover:text-no-encontrado"
+                      }`}
+                    >
+                      <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                      <span>{isUnavailable ? "Deshacer" : "No hay"}</span>
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <ul className="space-y-2.5">
+            {visibleItems.map(({ item, producto, categoriaNombre }) => {
+              const isBought = item.estado === "comprado";
+              const isUnavailable = item.estado === "no_encontrado";
+
+              return (
+                <li
+                  key={item.id}
+                  className={`rounded-2xl border p-3.5 transition-colors ${
+                    isBought
+                      ? "border-comprado/40 bg-comprado-soft/60"
+                      : isUnavailable
+                        ? "border-no-encontrado/30 bg-no-encontrado-soft/60"
+                        : "border-border-subtle bg-surface"
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex min-w-0 items-start gap-3">
+                      <span
+                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-canvas text-xl"
+                        aria-hidden="true"
+                      >
+                        {producto.icono}
+                      </span>
+                      <div className="min-w-0">
+                        <p
+                          className={`font-display text-base font-bold ${
+                            isBought
+                              ? "text-comprado line-through"
+                              : isUnavailable
+                                ? "text-no-encontrado"
+                                : "text-ink"
+                          }`}
+                        >
+                          {producto.nombre}
+                        </p>
+                        <p className="text-xs text-ink-muted">
+                          {categoriaNombre}
+                          {item.cantidad_solicitada
+                            ? ` · Pedidos: ${item.cantidad_solicitada}`
+                            : ""}
+                        </p>
+                        {item.nota && (
+                          <p className="mt-1 inline-block rounded-lg bg-canvas px-2 py-0.5 text-xs font-medium text-ink">
+                            {item.nota}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {!isClosed && !isBought && (
+                      <div className="w-20 shrink-0">
+                        <input
+                          type="number"
+                          inputMode="decimal"
+                          step="0.10"
+                          min="0"
+                          placeholder="S/ opc."
+                          aria-label={`Precio opcional para ${producto.nombre}`}
+                          value={
+                            priceDrafts[item.id] ??
+                            (item.precio_centimos
+                              ? (item.precio_centimos / 100).toFixed(2)
+                              : "")
+                          }
+                          onChange={(e) =>
+                            setPriceDrafts((prev) => ({
+                              ...prev,
+                              [item.id]: e.target.value,
+                            }))
+                          }
+                          className="min-h-9 w-full rounded-lg border border-border-subtle bg-canvas px-2 text-right font-mono text-xs text-ink focus:border-brand focus:outline-none"
+                        />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Botones de acción rápida */}
+                  <div className="mt-3 flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={isClosed}
+                      onClick={() => handleToggleBought(item.id, isBought)}
+                      className={`tap-press flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-bold disabled:opacity-60 ${
+                        isBought
+                          ? "bg-comprado text-white"
+                          : "bg-brand text-white hover:bg-brand-hover"
+                      }`}
+                    >
+                      <Check className="h-4 w-4" aria-hidden="true" />
+                      {isBought ? "Comprado (toca para deshacer)" : "Marcar comprado"}
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={isClosed}
+                      onClick={() =>
+                        handleMarkUnavailable(item.id, isUnavailable)
+                      }
+                      className={`tap-press flex min-h-11 items-center justify-center gap-1 rounded-xl px-3 text-xs font-bold disabled:opacity-60 ${
+                        isUnavailable
+                          ? "bg-no-encontrado text-white"
+                          : "border border-border-subtle bg-canvas text-ink-muted hover:text-no-encontrado"
+                      }`}
+                    >
+                      <XCircle className="h-4 w-4" aria-hidden="true" />
+                      {isUnavailable ? "No hay (deshacer)" : "No hay"}
+                    </button>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+
+        <footer className="flex items-center justify-center gap-2 pt-2 text-center text-xs text-ink-muted">
+          <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
+          <span>
+            Cada toque actualiza el estado de la lista para {hogarNombre}.
+          </span>
+        </footer>
+      </main>
+    </div>
+  );
+}

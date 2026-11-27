@@ -1,0 +1,86 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #faf8f5;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f3efe8;
+  --color-border-subtle: #e6e1d8;
+
+  --color-brand: #1b5e3f;
+  --color-brand-hover: #144a31;
+  --color-brand-soft: #e9f3ee;
+
+  --color-falta: #d95d24;
+  --color-falta-soft: #fff3ed;
+
+  --color-comprado: #15803d;
+  --color-comprado-soft: #ecfdf3;
+
+  --color-no-encontrado: #b91c1c;
+  --color-no-encontrado-soft: #fef2f2;
+
+  --color-pendiente: #b45309;
+  --color-pendiente-soft: #fffbeb;
+
+  --color-ink: #1a1917;
+  --color-ink-muted: #5c5852;
+
+  --font-display: "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans: "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+  }
+
+  a[href],
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  select:not(:disabled),
+  label:has(input[type="checkbox"]:not(:disabled)),
+  label:has(input[type="radio"]:not(:disabled)) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled {
+    cursor: not-allowed;
+  }
+}
+
+.tap-press {
+  transition:
+    transform 120ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 150ms ease,
+    border-color 150ms ease;
+}
+
+.tap-press:active {
+  transform: scale(0.97);
+}
+
+.tabular-nums-pen {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tap-press {
+    transition: none;
+  }
+  .tap-press:active {
+    transform: none;
+  }
+}
