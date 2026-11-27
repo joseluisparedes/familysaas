@@ -14,6 +14,7 @@ import { useParams } from "react-router-dom";
 import { useHogar } from "@/context/HogarContext";
 import { formatPen } from "@/lib/exportCycle";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
+import { broadcastLiveSync, subscribeLiveSync } from "@/lib/supabaseSync";
 import type { Ciclo, EstadoItem, ItemCiclo, Producto } from "@/types/hogar";
 
 export function SharedListPage() {
@@ -54,8 +55,12 @@ export function SharedListPage() {
       }
     };
     void loadRemote();
+    const unsub = subscribeLiveSync(() => {
+      void loadRemote();
+    });
     return () => {
       active = false;
+      unsub();
     };
   }, [localShared, token]);
 
@@ -156,12 +161,16 @@ export function SharedListPage() {
         : prev,
     );
     if (isSupabaseConfigured) {
-      void supabase.rpc("mark_shared_item_by_token", {
-        p_token: token,
-        p_item_id: itemId,
-        p_estado: estado,
-        p_precio_centimos: precioCentimos ?? null,
-      });
+      void supabase
+        .rpc("mark_shared_item_by_token", {
+          p_token: token,
+          p_item_id: itemId,
+          p_estado: estado,
+          p_precio_centimos: precioCentimos ?? null,
+        })
+        .then(() => {
+          broadcastLiveSync("household", remoteShared?.ciclo.hogar_id);
+        });
     }
   };
 

@@ -15,23 +15,30 @@ export function LoginPage() {
     Array<{ hogar: Hogar; usuario: UsuarioHogar }>
   >([]);
 
-  const handleSubmit = (e: FormEvent) => {
+  const [loading, setLoading] = useState(false);
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setError(null);
-    const res = loginByUser(usuario, clave);
-    if (!res.ok) {
-      setError(res.error ?? "Error al iniciar sesión.");
-      return;
+    setLoading(true);
+    try {
+      const res = await loginByUser(usuario, clave);
+      if (!res.ok) {
+        setError(res.error ?? "Error al iniciar sesión.");
+        return;
+      }
+      if (res.isPlatform) {
+        navigate("/platform");
+        return;
+      }
+      if (res.choices && res.choices.length > 1) {
+        setChoices(res.choices);
+        return;
+      }
+      navigate("/modulos");
+    } finally {
+      setLoading(false);
     }
-    if (res.isPlatform) {
-      navigate("/platform");
-      return;
-    }
-    if (res.choices && res.choices.length > 1) {
-      setChoices(res.choices);
-      return;
-    }
-    navigate("/modulos");
   };
 
   const handlePickHousehold = (usuarioHogarId: string) => {
@@ -147,10 +154,11 @@ export function LoginPage() {
 
             <button
               type="submit"
-              className="tap-press flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-brand-hover"
+              disabled={loading}
+              className="tap-press flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-brand-hover disabled:opacity-60"
             >
               <Lock className="h-4 w-4" aria-hidden="true" />
-              Iniciar sesión
+              {loading ? "Verificando..." : "Iniciar sesión"}
             </button>
           </form>
         )}

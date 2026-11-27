@@ -12,6 +12,17 @@ import {
   enqueueOfflineMutation,
   listOfflineMutations,
 } from "@/lib/offlineQueue";
+import { isSupabaseConfigured } from "@/lib/supabase";
+import {
+  broadcastLiveSync,
+  callRpc,
+  type HouseholdBundle,
+  type PlatformBundle,
+  rpcAppLogin,
+  rpcFetchHouseholdBundle,
+  rpcFetchPlatformBundle,
+  subscribeLiveSync,
+} from "@/lib/supabaseSync";
 import type {
   AuditoriaEvento,
   Categoria,
@@ -48,12 +59,12 @@ interface HogarContextValue {
   loginByUser: (
     usuario: string,
     clave: string,
-  ) => {
+  ) => Promise<{
     ok: boolean;
     error?: string;
     isPlatform?: boolean;
     choices?: Array<{ hogar: Hogar; usuario: UsuarioHogar }>;
-  };
+  }>;
   selectHouseholdAccount: (usuarioHogarId: string) => void;
   availableAccountsForSession: Array<{ hogar: Hogar; usuario: UsuarioHogar }>;
   loginHousehold: (
@@ -613,7 +624,7 @@ export function HogarProvider({ children }: { children: ReactNode }) {
   const [hogares, setHogares] = useState<Hogar[]>(
     () => initialPersisted.current.hogares ?? INITIAL_HOGARES,
   );
-  const [planes] = useState<PlanSaaS[]>(INITIAL_PLANES);
+  const [planes, setPlanes] = useState<PlanSaaS[]>(INITIAL_PLANES);
   const [suscripciones, setSuscripciones] = useState<SuscripcionHogar[]>(
     () => initialPersisted.current.suscripciones ?? INITIAL_SUSCRIPCIONES,
   );
@@ -855,15 +866,142 @@ export function HogarProvider({ children }: { children: ReactNode }) {
     }
   }, [online, pendingSyncCount, syncNow]);
 
+  const applyHouseholdBundle = useCallback((bundle: HouseholdBundle) => {
+    setHogares((prev) => {
+      const others = prev.filter((h) => h.id !== bundle.hogar.id);
+      return [bundle.hogar, ...others];
+    });
+    setHogarModulos((prev) => ({
+      ...prev,
+      [bundle.hogar.id]: bundle.comprasHabilitado,
+    }));
+    setUsuarios((prev) => [
+      ...prev.filter((u) => u.hogar_id !== bundle.hogar.id),
+      ...bundle.usuarios,
+    ]);
+    setCategorias((prev) => [
+      ...prev.filter((c) => c.hogar_id !== bundle.hogar.id),
+      ...bundle.categorias,
+    ]);
+    setProductos((prev) => [
+      ...prev.filter((p) => p.hogar_id !== bundle.hogar.id),
+      ...bundle.productos,
+    ]);
+    setLugares((prev) => [
+      ...prev.filter((l) => l.hogar_id !== bundle.hogar.id),
+      ...bundle.lugares,
+    ]);
+    if (bundle.tiposLista.length > 0) {
+      setTiposLista(bundle.tiposLista);
+    }
+    setCiclos((prev) => [
+      ...prev.filter((c) => c.hogar_id !== bundle.hogar.id),
+      ...bundle.ciclos,
+    ]);
+    setItemsCiclo((prev) => [
+      ...prev.filter((it) => it.hogar_id !== bundle.hogar.id),
+      ...bundle.itemsCiclo,
+    ]);
+  }, []);
+
+  const applyPlatformBundle = useCallback((bundle: PlatformBundle) => {
+    setHogares(bundle.hogares);
+    if (bundle.planes?.length > 0) setPlanes(bundle.planes);
+    setUsuarios(bundle.usuarios);
+    setSuscripciones(bundle.suscripciones);
+    setPagos(bundle.pagos);
+    setAuditoria(bundle.auditoria);
+    setHogarModulos(bundle.hogarModulos);
+  }, []);
+
+  const refreshSupabaseActive = useCallback(async () => {
+    if (!isSupabaseConfigured) return;
+    if (session.mode === "platform") {
+      const bundle = await rpcFetchPlatformBundle();
+      if (bundle) applyPlatformBundle(bundle);
+    } else if (session.mode === "household" && session.usuario?.hogar_id) {
+      const bundle = await rpcFetchHouseholdBundle(session.usuario.hogar_id);
+      if (bundle) applyHouseholdBundle(bundle);
+    }
+  }, [session.mode, session.usuario?.hogar_id, applyHouseholdBundle, applyPlatformBundle]);
+
+  const syncRpc = useCallback(
+    (
+      fnName: string,
+      params: Record<string, unknown>,
+      scope: "household" | "platform",
+      hogarId?: string,
+    ) => {
+      if (!isSupabaseConfigured) return;
+      void callRpc(fnName, params).then(() => {
+        void refreshSupabaseActive();
+        broadcastLiveSync(scope, hogarId);
+      });
+    },
+    [refreshSupabaseActive],
+  );
+
+  useEffect(() => {
+    if (!isSupabaseConfigured || session.mode === "guest") return;
+    void refreshSupabaseActive();
+    const unsub = subscribeLiveSync((payload) => {
+      if (
+        session.mode === "platform" ||
+        !payload.hogarId ||
+        payload.hogarId === session.usuario?.hogar_id
+      ) {
+        void refreshSupabaseActive();
+      }
+    });
+    return unsub;
+  }, [session.mode, session.usuario?.hogar_id, refreshSupabaseActive]);
+
   const currentHogarId = session.usuario?.hogar_id ?? "h-perez";
   const hogarActivo =
     hogares.find((h) => h.id === currentHogarId) ?? hogares[0];
   const comprasHabilitado = hogarModulos[currentHogarId] ?? true;
 
-  const loginByUser = (usuarioInput: string, clave: string) => {
+  const loginByUser = async (usuarioInput: string, clave: string) => {
     if (!clave.trim()) return { ok: false, error: "Ingresa tu contraseña." };
     const cleanUser = usuarioInput.trim().toLowerCase();
     if (!cleanUser) return { ok: false, error: "Ingresa tu correo electrónico." };
+
+    if (isSupabaseConfigured) {
+      const remoteRes = await rpcAppLogin(cleanUser, clave);
+      if (remoteRes) {
+        if (!remoteRes.ok) {
+          return { ok: false, error: remoteRes.error };
+        }
+        if (remoteRes.mode === "platform") {
+          setSession({
+            mode: "platform",
+            platformPerfil: remoteRes.platformPerfil,
+            platformNombre: remoteRes.platformNombre,
+          });
+          const bundle = await rpcFetchPlatformBundle();
+          if (bundle) applyPlatformBundle(bundle);
+          return { ok: true, isPlatform: true };
+        }
+        // mode === "household"
+        const matches = remoteRes.matches;
+        setHogares((prev) => {
+          const ids = new Set(matches.map((m) => m.hogar.id));
+          return [...matches.map((m) => m.hogar), ...prev.filter((h) => !ids.has(h.id))];
+        });
+        setUsuarios((prev) => {
+          const ids = new Set(matches.map((m) => m.usuario.id));
+          return [...matches.map((m) => m.usuario), ...prev.filter((u) => !ids.has(u.id))];
+        });
+
+        if (matches.length === 1) {
+          setSession({ mode: "household", usuario: matches[0].usuario });
+          const bundle = await rpcFetchHouseholdBundle(matches[0].hogar.id);
+          if (bundle) applyHouseholdBundle(bundle);
+          return { ok: true };
+        }
+        return { ok: true, choices: matches };
+      }
+    }
 
     if (cleanUser === "admin@hogar.pe") {
       loginPlatform("super_admin");
@@ -902,6 +1040,11 @@ export function HogarProvider({ children }: { children: ReactNode }) {
     const found = usuarios.find((u) => u.id === usuarioHogarId && u.activo);
     if (!found) return;
     setSession({ mode: "household", usuario: found });
+    if (isSupabaseConfigured) {
+      void rpcFetchHouseholdBundle(found.hogar_id).then((bundle) => {
+        if (bundle) applyHouseholdBundle(bundle);
+      });
+    }
   };
 
   const availableAccountsForSession = session.usuario
@@ -1001,6 +1144,19 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       activo: true,
     };
     setUsuarios((prev) => [...prev, nuevo]);
+    syncRpc(
+      "upsert_usuario",
+      {
+        p_id: null,
+        p_hogar_id: currentHogarId,
+        p_nombre: nuevo.nombre,
+        p_correo: nuevo.usuario,
+        p_rol: nuevo.rol,
+        p_activo: true,
+      },
+      "household",
+      currentHogarId,
+    );
     return { ok: true };
   };
 
@@ -1024,6 +1180,19 @@ export function HogarProvider({ children }: { children: ReactNode }) {
     setUsuarios((prev) =>
       prev.map((u) => (u.id === id ? { ...u, activo: !u.activo } : u)),
     );
+    syncRpc(
+      "upsert_usuario",
+      {
+        p_id: target.id,
+        p_hogar_id: currentHogarId,
+        p_nombre: target.nombre,
+        p_correo: target.usuario,
+        p_rol: target.rol,
+        p_activo: !target.activo,
+      },
+      "household",
+      currentHogarId,
+    );
     return { ok: true };
   };
 
@@ -1045,6 +1214,19 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       }
     }
     setUsuarios((prev) => prev.map((u) => (u.id === id ? { ...u, rol } : u)));
+    syncRpc(
+      "upsert_usuario",
+      {
+        p_id: target.id,
+        p_hogar_id: currentHogarId,
+        p_nombre: target.nombre,
+        p_correo: target.usuario,
+        p_rol: rol,
+        p_activo: target.activo,
+      },
+      "household",
+      currentHogarId,
+    );
     return { ok: true };
   };
 
@@ -1061,6 +1243,16 @@ export function HogarProvider({ children }: { children: ReactNode }) {
     if (existing) {
       if (existing.estado === "comprado") return;
       setItemsCiclo((prev) => prev.filter((it) => it.id !== existing.id));
+      syncRpc(
+        "toggle_item_falta",
+        {
+          p_hogar_id: currentHogarId,
+          p_ciclo_id: cicloId,
+          p_producto_id: productoId,
+        },
+        "household",
+        currentHogarId,
+      );
       return;
     }
     const prod = productos.find((p) => p.id === productoId);
@@ -1077,6 +1269,19 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       es_nuevo_en_ruta: ciclo?.estado === "en_compra",
     };
     setItemsCiclo((prev) => [...prev, nuevo]);
+    syncRpc(
+      "toggle_item_falta",
+      {
+        p_hogar_id: currentHogarId,
+        p_ciclo_id: cicloId,
+        p_producto_id: productoId,
+        p_solicitado_por: session.usuario?.id ?? null,
+        p_cantidad: cantidad ?? null,
+        p_nota: nota ?? null,
+      },
+      "household",
+      currentHogarId,
+    );
     if (prod) {
       setProductos((prev) =>
         prev.map((p) =>
@@ -1102,6 +1307,12 @@ export function HogarProvider({ children }: { children: ReactNode }) {
           : it,
       ),
     );
+    syncRpc(
+      "update_item_note",
+      { p_item_id: itemId, p_cantidad: cantidad, p_nota: nota },
+      "household",
+      currentHogarId,
+    );
   };
 
   const addProducto = (input: {
@@ -1121,6 +1332,19 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       activo: true,
     };
     setProductos((prev) => [nuevo, ...prev]);
+    syncRpc(
+      "upsert_producto",
+      {
+        p_id: null,
+        p_hogar_id: currentHogarId,
+        p_categoria_id: input.categoriaId,
+        p_nombre: nuevo.nombre,
+        p_icono: nuevo.icono,
+        p_unidad: nuevo.unidad_defecto,
+      },
+      "household",
+      currentHogarId,
+    );
     return nuevo;
   };
 
@@ -1148,11 +1372,30 @@ export function HogarProvider({ children }: { children: ReactNode }) {
           : p,
       ),
     );
+    syncRpc(
+      "upsert_producto",
+      {
+        p_id: id,
+        p_hogar_id: currentHogarId,
+        p_categoria_id: input.categoriaId,
+        p_nombre: clean,
+        p_icono: input.icono || "📦",
+        p_unidad: input.unidad.trim() || "unidad",
+      },
+      "household",
+      currentHogarId,
+    );
   };
 
   const removeProducto = (id: string) => {
     setProductos((prev) =>
       prev.map((p) => (p.id === id ? { ...p, activo: false } : p)),
+    );
+    syncRpc(
+      "delete_producto",
+      { p_id: id, p_hogar_id: currentHogarId },
+      "household",
+      currentHogarId,
     );
   };
 
@@ -1168,6 +1411,12 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       orden: maxOrden + 1,
     };
     setCategorias((prev) => [...prev, nueva]);
+    syncRpc(
+      "upsert_categoria",
+      { p_id: null, p_hogar_id: currentHogarId, p_nombre: clean, p_icono: nueva.icono },
+      "household",
+      currentHogarId,
+    );
   };
 
   const updateCategoria = (
@@ -1180,6 +1429,12 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       prev.map((c) =>
         c.id === id ? { ...c, nombre: clean, icono: input.icono || c.icono } : c,
       ),
+    );
+    syncRpc(
+      "upsert_categoria",
+      { p_id: id, p_hogar_id: currentHogarId, p_nombre: clean, p_icono: input.icono },
+      "household",
+      currentHogarId,
     );
   };
 
@@ -1195,6 +1450,12 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       };
     }
     setCategorias((prev) => prev.filter((c) => c.id !== id));
+    syncRpc(
+      "delete_categoria",
+      { p_id: id, p_hogar_id: currentHogarId },
+      "household",
+      currentHogarId,
+    );
     return { ok: true };
   };
 
@@ -1225,6 +1486,12 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       activo: true,
     };
     setLugares((prev) => [...prev, nuevo]);
+    syncRpc(
+      "upsert_lugar",
+      { p_id: null, p_hogar_id: currentHogarId, p_nombre: nuevo.nombre },
+      "household",
+      currentHogarId,
+    );
   };
 
   const updateLugar = (id: string, nombre: string) => {
@@ -1233,11 +1500,23 @@ export function HogarProvider({ children }: { children: ReactNode }) {
     setLugares((prev) =>
       prev.map((l) => (l.id === id ? { ...l, nombre: clean } : l)),
     );
+    syncRpc(
+      "upsert_lugar",
+      { p_id: id, p_hogar_id: currentHogarId, p_nombre: clean },
+      "household",
+      currentHogarId,
+    );
   };
 
   const removeLugar = (id: string) => {
     setLugares((prev) =>
       prev.map((l) => (l.id === id ? { ...l, activo: false } : l)),
+    );
+    syncRpc(
+      "delete_lugar",
+      { p_id: id, p_hogar_id: currentHogarId },
+      "household",
+      currentHogarId,
     );
   };
 
@@ -1249,6 +1528,12 @@ export function HogarProvider({ children }: { children: ReactNode }) {
         ? prev
         : [...prev, clean],
     );
+    syncRpc(
+      "manage_tipo_lista",
+      { p_action: "add", p_hogar_id: currentHogarId, p_nombre: clean },
+      "household",
+      currentHogarId,
+    );
   };
 
   const updateTipoLista = (oldName: string, newName: string) => {
@@ -1258,10 +1543,27 @@ export function HogarProvider({ children }: { children: ReactNode }) {
     setCiclos((prev) =>
       prev.map((c) => (c.tipo === oldName ? { ...c, tipo: clean } : c)),
     );
+    syncRpc(
+      "manage_tipo_lista",
+      {
+        p_action: "update",
+        p_hogar_id: currentHogarId,
+        p_nombre: oldName,
+        p_new_nombre: clean,
+      },
+      "household",
+      currentHogarId,
+    );
   };
 
   const removeTipoLista = (nombre: string) => {
     setTiposLista((prev) => prev.filter((t) => t !== nombre));
+    syncRpc(
+      "manage_tipo_lista",
+      { p_action: "delete", p_hogar_id: currentHogarId, p_nombre: nombre },
+      "household",
+      currentHogarId,
+    );
   };
 
   const createCiclo = (input: {
@@ -1308,6 +1610,19 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       }));
       setItemsCiclo((prev) => [...prev, ...cloned]);
     }
+    syncRpc(
+      "create_ciclo",
+      {
+        p_hogar_id: currentHogarId,
+        p_nombre: nuevo.nombre,
+        p_tipo: nuevo.tipo,
+        p_share_token: shareToken,
+        p_copy_from_ciclo_id: input.copyFromCicloId ?? null,
+        p_solicitado_por: session.usuario?.id ?? null,
+      },
+      "household",
+      currentHogarId,
+    );
     return nuevo;
   };
 
@@ -1362,6 +1677,20 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       });
       const queued = await listOfflineMutations();
       setPendingSyncCount(queued.length);
+    } else {
+      syncRpc(
+        "mark_item_comprador",
+        {
+          p_item_id: input.itemId,
+          p_estado: input.estado,
+          p_lugar_id: input.lugarId ?? null,
+          p_precio_centimos: input.precioCentimos ?? null,
+          p_cantidad_comprada: input.cantidadComprada ?? null,
+          p_comprado_por: session.usuario?.id ?? null,
+        },
+        "household",
+        currentHogarId,
+      );
     }
   };
 
@@ -1417,11 +1746,27 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       `Compra finalizada (${unresolved.length} pendientes/no encontrados).`,
       ...prev.slice(0, 4),
     ]);
+    syncRpc(
+      "close_ciclo",
+      {
+        p_ciclo_id: cicloId,
+        p_hogar_id: currentHogarId,
+        p_transfer_mode: transferMode,
+      },
+      "household",
+      currentHogarId,
+    );
   };
 
   const deleteCiclo = (cicloId: string) => {
     setCiclos((prev) => prev.filter((c) => c.id !== cicloId));
     setItemsCiclo((prev) => prev.filter((it) => it.ciclo_id !== cicloId));
+    syncRpc(
+      "delete_ciclo",
+      { p_ciclo_id: cicloId, p_hogar_id: currentHogarId },
+      "household",
+      currentHogarId,
+    );
   };
 
   const getLastPriceForProduct = (productoId: string) => {
@@ -1566,6 +1911,17 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       },
       ...prev,
     ]);
+    syncRpc(
+      "create_hogar_platform",
+      {
+        p_nombre: nuevoHogar.nombre,
+        p_codigo: nuevoHogar.codigo,
+        p_prop_nombre: input.propietarioNombre.trim(),
+        p_prop_correo: input.propietarioCorreo.trim().toLowerCase(),
+        p_plan_id: input.planId,
+      },
+      "platform",
+    );
   };
 
   const updateHogarPlatform = (
@@ -1600,6 +1956,17 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       },
       ...prev,
     ]);
+    syncRpc(
+      "update_hogar_platform",
+      {
+        p_hogar_id: hogarId,
+        p_nombre: cleanNombre,
+        p_codigo: cleanCodigo,
+        p_plan_id: input.planId ?? null,
+      },
+      "platform",
+      hogarId,
+    );
   };
 
   const deleteHogarPlatform = (hogarId: string) => {
@@ -1623,6 +1990,7 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       },
       ...prev,
     ]);
+    syncRpc("delete_hogar_platform", { p_hogar_id: hogarId }, "platform", hogarId);
   };
 
   const addUsuarioPlatform = (input: {
@@ -1652,6 +2020,19 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       activo: true,
     };
     setUsuarios((prev) => [...prev, nuevo]);
+    syncRpc(
+      "upsert_usuario",
+      {
+        p_id: null,
+        p_hogar_id: input.hogarId,
+        p_nombre: nuevo.nombre,
+        p_correo: nuevo.usuario,
+        p_rol: nuevo.rol,
+        p_activo: true,
+      },
+      "platform",
+      input.hogarId,
+    );
     return { ok: true };
   };
 
@@ -1663,6 +2044,7 @@ export function HogarProvider({ children }: { children: ReactNode }) {
     if (!cleanEmail.includes("@") || !cleanEmail.includes(".")) {
       return { ok: false, error: "Ingresa un correo electrónico válido." };
     }
+    const target = usuarios.find((u) => u.id === id);
     setUsuarios((prev) =>
       prev.map((u) =>
         u.id === id
@@ -1676,11 +2058,28 @@ export function HogarProvider({ children }: { children: ReactNode }) {
           : u,
       ),
     );
+    if (target) {
+      syncRpc(
+        "upsert_usuario",
+        {
+          p_id: id,
+          p_hogar_id: target.hogar_id,
+          p_nombre: input.nombre.trim() || target.nombre,
+          p_correo: cleanEmail,
+          p_rol: input.rol,
+          p_activo: input.activo,
+        },
+        "platform",
+        target.hogar_id,
+      );
+    }
     return { ok: true };
   };
 
   const deleteUsuarioPlatform = (id: string) => {
+    const target = usuarios.find((u) => u.id === id);
     setUsuarios((prev) => prev.filter((u) => u.id !== id));
+    syncRpc("delete_usuario", { p_id: id }, "platform", target?.hogar_id);
   };
 
   const setHogarEstado = (hogarId: string, estado: EstadoHogar) => {
@@ -1699,6 +2098,12 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       },
       ...prev,
     ]);
+    syncRpc(
+      "set_hogar_estado",
+      { p_hogar_id: hogarId, p_estado: estado },
+      "platform",
+      hogarId,
+    );
   };
 
   const toggleHogarCompras = (hogarId: string) => {
@@ -1716,6 +2121,7 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       },
       ...prev,
     ]);
+    syncRpc("toggle_hogar_compras", { p_hogar_id: hogarId }, "platform", hogarId);
   };
 
   const registerPagoManual = (input: {
