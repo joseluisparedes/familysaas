@@ -166,6 +166,7 @@ interface HogarContextValue {
 
   // Módulo P (Super Admin / Soporte)
   hogares: Hogar[];
+  allUsuarios: UsuarioHogar[];
   planes: PlanSaaS[];
   suscripciones: SuscripcionHogar[];
   pagos: PagoManual[];
@@ -178,6 +179,22 @@ interface HogarContextValue {
     propietarioCorreo: string;
     planId: string;
   }) => void;
+  updateHogarPlatform: (
+    hogarId: string,
+    input: { nombre: string; codigo: string; planId?: string },
+  ) => void;
+  deleteHogarPlatform: (hogarId: string) => void;
+  addUsuarioPlatform: (input: {
+    hogarId: string;
+    nombre: string;
+    correo: string;
+    rol: RolHogar;
+  }) => { ok: boolean; error?: string };
+  updateUsuarioPlatform: (
+    id: string,
+    input: { nombre: string; correo: string; rol: RolHogar; activo: boolean },
+  ) => { ok: boolean; error?: string };
+  deleteUsuarioPlatform: (id: string) => void;
   setHogarEstado: (hogarId: string, estado: EstadoHogar) => void;
   toggleHogarCompras: (hogarId: string) => void;
   registerPagoManual: (input: {
@@ -1534,6 +1551,121 @@ export function HogarProvider({ children }: { children: ReactNode }) {
     ]);
   };
 
+  const updateHogarPlatform = (
+    hogarId: string,
+    input: { nombre: string; codigo: string; planId?: string },
+  ) => {
+    const cleanNombre = input.nombre.trim();
+    const cleanCodigo = input.codigo.trim().toLowerCase();
+    if (!cleanNombre || !cleanCodigo) return;
+    setHogares((prev) =>
+      prev.map((h) =>
+        h.id === hogarId
+          ? { ...h, nombre: cleanNombre, codigo: cleanCodigo }
+          : h,
+      ),
+    );
+    if (input.planId) {
+      setSuscripciones((prev) =>
+        prev.map((s) =>
+          s.hogar_id === hogarId ? { ...s, plan_id: input.planId! } : s,
+        ),
+      );
+    }
+    setAuditoria((prev) => [
+      {
+        id: `aud-${Date.now()}`,
+        admin_nombre: session.platformNombre ?? "Super Admin",
+        accion: "EDITAR_HOGAR",
+        hogar_nombre: cleanNombre,
+        detalle: `Código ${cleanCodigo}`,
+        created_at: new Date().toISOString(),
+      },
+      ...prev,
+    ]);
+  };
+
+  const deleteHogarPlatform = (hogarId: string) => {
+    const target = hogares.find((h) => h.id === hogarId);
+    setHogares((prev) => prev.filter((h) => h.id !== hogarId));
+    setUsuarios((prev) => prev.filter((u) => u.hogar_id !== hogarId));
+    setSuscripciones((prev) => prev.filter((s) => s.hogar_id !== hogarId));
+    setCiclos((prev) => prev.filter((c) => c.hogar_id !== hogarId));
+    setItemsCiclo((prev) => prev.filter((it) => it.hogar_id !== hogarId));
+    setProductos((prev) => prev.filter((p) => p.hogar_id !== hogarId));
+    setCategorias((prev) => prev.filter((c) => c.hogar_id !== hogarId));
+    setLugares((prev) => prev.filter((l) => l.hogar_id !== hogarId));
+    setAuditoria((prev) => [
+      {
+        id: `aud-${Date.now()}`,
+        admin_nombre: session.platformNombre ?? "Super Admin",
+        accion: "ELIMINAR_HOGAR",
+        hogar_nombre: target?.nombre ?? hogarId,
+        detalle: "Hogar y datos asociados eliminados",
+        created_at: new Date().toISOString(),
+      },
+      ...prev,
+    ]);
+  };
+
+  const addUsuarioPlatform = (input: {
+    hogarId: string;
+    nombre: string;
+    correo: string;
+    rol: RolHogar;
+  }) => {
+    const cleanEmail = input.correo.trim().toLowerCase();
+    if (!cleanEmail.includes("@") || !cleanEmail.includes(".")) {
+      return { ok: false, error: "Ingresa un correo electrónico válido." };
+    }
+    const exists = usuarios.some(
+      (u) =>
+        u.hogar_id === input.hogarId &&
+        u.usuario.toLowerCase() === cleanEmail,
+    );
+    if (exists) {
+      return { ok: false, error: "Ese correo ya existe en esta familia." };
+    }
+    const nuevo: UsuarioHogar = {
+      id: `u-${Date.now()}`,
+      hogar_id: input.hogarId,
+      nombre: input.nombre.trim(),
+      usuario: cleanEmail,
+      rol: input.rol,
+      activo: true,
+    };
+    setUsuarios((prev) => [...prev, nuevo]);
+    return { ok: true };
+  };
+
+  const updateUsuarioPlatform = (
+    id: string,
+    input: { nombre: string; correo: string; rol: RolHogar; activo: boolean },
+  ) => {
+    const cleanEmail = input.correo.trim().toLowerCase();
+    if (!cleanEmail.includes("@") || !cleanEmail.includes(".")) {
+      return { ok: false, error: "Ingresa un correo electrónico válido." };
+    }
+    setUsuarios((prev) =>
+      prev.map((u) =>
+        u.id === id
+          ? {
+              ...u,
+              nombre: input.nombre.trim() || u.nombre,
+              usuario: cleanEmail,
+              rol: input.rol,
+              activo: input.activo,
+            }
+          : u,
+      ),
+    );
+    return { ok: true };
+  };
+
+  const deleteUsuarioPlatform = (id: string) => {
+    setUsuarios((prev) => prev.filter((u) => u.id !== id));
+  };
+
   const setHogarEstado = (hogarId: string, estado: EstadoHogar) => {
     setHogares((prev) =>
       prev.map((h) => (h.id === hogarId ? { ...h, estado } : h)),
@@ -1670,12 +1802,18 @@ export function HogarProvider({ children }: { children: ReactNode }) {
         getSharedListByToken,
         markItemByShareToken,
         hogares,
+        allUsuarios: usuarios,
         planes,
         suscripciones,
         pagos,
         auditoria,
         hogarModulos,
         createHogarPlatform,
+        updateHogarPlatform,
+        deleteHogarPlatform,
+        addUsuarioPlatform,
+        updateUsuarioPlatform,
+        deleteUsuarioPlatform,
         setHogarEstado,
         toggleHogarCompras,
         registerPagoManual,
