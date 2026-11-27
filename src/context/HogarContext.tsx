@@ -676,6 +676,23 @@ export function HogarProvider({ children }: { children: ReactNode }) {
   const [notificaciones, setNotificaciones] = useState<string[]>([]);
 
   useEffect(() => {
+    if (session.mode !== "household" || !session.usuario) return;
+    const latest = usuarios.find((u) => u.id === session.usuario?.id);
+    if (!latest || !latest.activo) {
+      setSession({ mode: "guest" });
+      return;
+    }
+    if (
+      latest.nombre !== session.usuario.nombre ||
+      latest.usuario !== session.usuario.usuario ||
+      latest.rol !== session.usuario.rol ||
+      latest.hogar_id !== session.usuario.hogar_id
+    ) {
+      setSession({ mode: "household", usuario: latest });
+    }
+  }, [usuarios, session.mode, session.usuario]);
+
+  useEffect(() => {
     try {
       window.localStorage.setItem(
         `${STORAGE_KEY}_session`,
