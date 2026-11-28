@@ -53,12 +53,14 @@ export function CatalogPage() {
   const [catFilter, setCatFilter] = useState("all");
   const [newProdName, setNewProdName] = useState("");
   const [newProdCat, setNewProdCat] = useState(categorias[0]?.id ?? "");
+  const [newProdLugar, setNewProdLugar] = useState("");
   const [newProdUnit, setNewProdUnit] = useState("unidad");
   const [newProdIcon, setNewProdIcon] = useState("📦");
   const [editingProdId, setEditingProdId] = useState<string | null>(null);
   const [editProdDraft, setEditProdDraft] = useState({
     nombre: "",
     categoriaId: "",
+    lugarId: "",
     unidad: "",
     icono: "📦",
   });
@@ -205,13 +207,13 @@ export function CatalogPage() {
                   value={newProdName}
                   onChange={(e) => setNewProdName(e.target.value)}
                   placeholder="Nombre del producto (ej. Agua mineral 600ml)"
-                  className="min-h-10 rounded-xl border border-border-subtle bg-surface px-3 text-sm sm:col-span-4"
+                  className="min-h-10 rounded-xl border border-border-subtle bg-surface px-3 text-sm sm:col-span-3"
                 />
                 <select
                   aria-label="Categoría del producto"
                   value={newProdCat}
                   onChange={(e) => setNewProdCat(e.target.value)}
-                  className="min-h-10 rounded-xl border border-border-subtle bg-surface px-3 text-sm sm:col-span-3"
+                  className="min-h-10 rounded-xl border border-border-subtle bg-surface px-3 text-sm sm:col-span-2"
                 >
                   {categorias.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -219,11 +221,24 @@ export function CatalogPage() {
                     </option>
                   ))}
                 </select>
+                <select
+                  aria-label="Lugar habitual de compra"
+                  value={newProdLugar}
+                  onChange={(e) => setNewProdLugar(e.target.value)}
+                  className="min-h-10 rounded-xl border border-border-subtle bg-surface px-3 text-sm sm:col-span-2"
+                >
+                  <option value="">Lugar (opcional)</option>
+                  {lugares.map((l) => (
+                    <option key={l.id} value={l.id}>
+                      📍 {l.nombre}
+                    </option>
+                  ))}
+                </select>
                 <input
                   type="text"
                   value={newProdUnit}
                   onChange={(e) => setNewProdUnit(e.target.value)}
-                  placeholder="Unidad (kg, botella)"
+                  placeholder="Unidad"
                   className="min-h-10 rounded-xl border border-border-subtle bg-surface px-3 text-sm sm:col-span-2"
                 />
                 <select
@@ -245,10 +260,12 @@ export function CatalogPage() {
                     addProducto({
                       nombre: newProdName,
                       categoriaId: newProdCat || categorias[0]?.id || "cat-1",
+                      lugarId: newProdLugar || undefined,
                       icono: newProdIcon,
                       unidad: newProdUnit || "unidad",
                     });
                     setNewProdName("");
+                    setNewProdLugar("");
                   }}
                   className="tap-press flex min-h-10 items-center justify-center gap-1 rounded-xl bg-brand px-3 text-xs font-bold text-white hover:bg-brand-hover disabled:opacity-50 sm:col-span-2"
                 >
@@ -262,6 +279,7 @@ export function CatalogPage() {
           <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {filteredProducts.map((p) => {
               const cat = categorias.find((c) => c.id === p.categoria_id);
+              const lug = lugares.find((l) => l.id === p.lugar_id);
               const isEditing = editingProdId === p.id;
 
               if (isEditing) {
@@ -281,7 +299,7 @@ export function CatalogPage() {
                           }))
                         }
                         aria-label="Editar nombre de producto"
-                        className="min-h-10 rounded-xl border border-border-subtle bg-surface px-3 text-sm sm:col-span-4"
+                        className="min-h-10 rounded-xl border border-border-subtle bg-surface px-3 text-sm sm:col-span-3"
                       />
                       <select
                         value={editProdDraft.categoriaId}
@@ -292,11 +310,29 @@ export function CatalogPage() {
                           }))
                         }
                         aria-label="Editar categoría de producto"
-                        className="min-h-10 rounded-xl border border-border-subtle bg-surface px-3 text-sm sm:col-span-3"
+                        className="min-h-10 rounded-xl border border-border-subtle bg-surface px-3 text-sm sm:col-span-2"
                       >
                         {categorias.map((c) => (
                           <option key={c.id} value={c.id}>
                             {c.icono} {c.nombre}
+                          </option>
+                        ))}
+                      </select>
+                      <select
+                        value={editProdDraft.lugarId}
+                        onChange={(e) =>
+                          setEditProdDraft((prev) => ({
+                            ...prev,
+                            lugarId: e.target.value,
+                          }))
+                        }
+                        aria-label="Editar lugar habitual"
+                        className="min-h-10 rounded-xl border border-border-subtle bg-surface px-3 text-sm sm:col-span-2"
+                      >
+                        <option value="">Sin lugar</option>
+                        {lugares.map((l) => (
+                          <option key={l.id} value={l.id}>
+                            📍 {l.nombre}
                           </option>
                         ))}
                       </select>
@@ -370,6 +406,7 @@ export function CatalogPage() {
                       </p>
                       <p className="truncate text-xs text-ink-muted">
                         {cat?.nombre ?? "Sin categoría"} · {p.unidad_defecto}
+                        {lug ? ` · 📍 ${lug.nombre}` : ""}
                       </p>
                     </div>
                   </div>
@@ -382,6 +419,7 @@ export function CatalogPage() {
                           setEditProdDraft({
                             nombre: p.nombre,
                             categoriaId: p.categoria_id,
+                            lugarId: p.lugar_id ?? "",
                             unidad: p.unidad_defecto,
                             icono: p.icono,
                           });

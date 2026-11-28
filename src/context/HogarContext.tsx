@@ -113,6 +113,7 @@ interface HogarContextValue {
     categoriaId: string;
     icono: string;
     unidad: string;
+    lugarId?: string;
   }) => Producto;
   updateProducto: (
     id: string,
@@ -121,6 +122,7 @@ interface HogarContextValue {
       categoriaId: string;
       icono: string;
       unidad: string;
+      lugarId?: string;
     },
   ) => void;
   removeProducto: (id: string) => void;
@@ -166,6 +168,7 @@ interface HogarContextValue {
       item: ItemCiclo;
       producto: Producto;
       categoriaNombre: string;
+      lugarNombre?: string;
     }>;
   } | null;
   markItemByShareToken: (input: {
@@ -1355,11 +1358,13 @@ export function HogarProvider({ children }: { children: ReactNode }) {
     categoriaId: string;
     icono: string;
     unidad: string;
+    lugarId?: string;
   }) => {
     const nuevo: Producto = {
       id: `p-${Date.now()}`,
       hogar_id: currentHogarId,
       categoria_id: input.categoriaId,
+      lugar_id: input.lugarId || undefined,
       nombre: input.nombre.trim(),
       icono: input.icono || "📦",
       unidad_defecto: input.unidad || "unidad",
@@ -1376,6 +1381,7 @@ export function HogarProvider({ children }: { children: ReactNode }) {
         p_nombre: nuevo.nombre,
         p_icono: nuevo.icono,
         p_unidad: nuevo.unidad_defecto,
+        p_lugar_id: input.lugarId || null,
       },
       "household",
       currentHogarId,
@@ -1390,6 +1396,7 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       categoriaId: string;
       icono: string;
       unidad: string;
+      lugarId?: string;
     },
   ) => {
     const clean = input.nombre.trim();
@@ -1401,6 +1408,7 @@ export function HogarProvider({ children }: { children: ReactNode }) {
               ...p,
               nombre: clean,
               categoria_id: input.categoriaId,
+              lugar_id: input.lugarId || undefined,
               icono: input.icono || p.icono,
               unidad_defecto: input.unidad.trim() || "unidad",
             }
@@ -1416,6 +1424,7 @@ export function HogarProvider({ children }: { children: ReactNode }) {
         p_nombre: clean,
         p_icono: input.icono || "📦",
         p_unidad: input.unidad.trim() || "unidad",
+        p_lugar_id: input.lugarId || null,
       },
       "household",
       currentHogarId,
@@ -1831,10 +1840,14 @@ export function HogarProvider({ children }: { children: ReactNode }) {
         const producto = productos.find((p) => p.id === item.producto_id);
         if (!producto) return null;
         const cat = categorias.find((c) => c.id === producto.categoria_id);
+        const lug = lugares.find(
+          (l) => l.id === (item.lugar_id ?? producto.lugar_id),
+        );
         return {
           item,
           producto,
           categoriaNombre: cat?.nombre ?? "Otros",
+          lugarNombre: lug?.nombre,
         };
       })
       .filter(
@@ -1844,6 +1857,7 @@ export function HogarProvider({ children }: { children: ReactNode }) {
           item: ItemCiclo;
           producto: Producto;
           categoriaNombre: string;
+          lugarNombre: string | undefined;
         } => entry !== null,
       );
     return {

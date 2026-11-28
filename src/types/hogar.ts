@@ -40,6 +40,7 @@ export interface Producto {
   id: string;
   hogar_id: string;
   categoria_id: string;
+  lugar_id?: string;
   nombre: string;
   icono: string;
   unidad_defecto: string;

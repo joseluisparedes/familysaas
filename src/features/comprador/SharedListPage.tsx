@@ -22,6 +22,7 @@ export function SharedListPage() {
   const { getSharedListByToken, markItemByShareToken } = useHogar();
 
   const [onlyPending, setOnlyPending] = useState(false);
+  const [lugarFilter, setLugarFilter] = useState("all");
   const [viewMode, setViewMode] = useState<"list" | "cards">("list");
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
   const [remoteShared, setRemoteShared] = useState<{
@@ -31,6 +32,7 @@ export function SharedListPage() {
       item: ItemCiclo;
       producto: Producto;
       categoriaNombre: string;
+      lugarNombre?: string;
     }>;
   } | null>(null);
   const [loadingRemote, setLoadingRemote] = useState(false);
@@ -144,9 +146,21 @@ export function SharedListPage() {
       ? Math.round(((summary.comprados + summary.noDisponibles) / summary.total) * 100)
       : 0;
 
-  const visibleItems = onlyPending
-    ? items.filter(({ item }) => item.estado === "pendiente_de_comprar")
-    : items;
+  const availableLugares = useMemo(() => {
+    if (!shared) return [];
+    const set = new Set<string>();
+    for (const entry of shared.items) {
+      if (entry.lugarNombre) set.add(entry.lugarNombre);
+    }
+    return Array.from(set);
+  }, [shared]);
+
+  const visibleItems = items.filter(({ item, lugarNombre }) => {
+    if (onlyPending && item.estado !== "pendiente_de_comprar") return false;
+    if (lugarFilter !== "all" && (lugarNombre ?? "Sin lugar") !== lugarFilter)
+      return false;
+    return true;
+  });
 
   const applyRemoteOrLocalMark = (
     itemId: string,
@@ -286,6 +300,22 @@ export function SharedListPage() {
                   : "Ver solo lo que falta"}
               </button>
 
+              {availableLugares.length > 0 && (
+                <select
+                  aria-label="Filtrar por lugar de compra"
+                  value={lugarFilter}
+                  onChange={(e) => setLugarFilter(e.target.value)}
+                  className="min-h-9 rounded-xl border border-border-subtle bg-canvas px-2.5 text-xs font-bold text-ink"
+                >
+                  <option value="all">Todos los lugares</option>
+                  {availableLugares.map((lug) => (
+                    <option key={lug} value={lug}>
+                      📍 {lug}
+                    </option>
+                  ))}
+                </select>
+              )}
+
               <div
                 role="group"
                 aria-label="Modo de visualización"
@@ -346,7 +376,7 @@ export function SharedListPage() {
           </div>
         ) : viewMode === "cards" ? (
           <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-            {visibleItems.map(({ item, producto, categoriaNombre }) => {
+            {visibleItems.map(({ item, producto, categoriaNombre, lugarNombre }) => {
               const isBought = item.estado === "comprado";
               const isUnavailable = item.estado === "no_encontrado";
 
@@ -421,6 +451,7 @@ export function SharedListPage() {
                     </p>
                     <p className="mt-0.5 truncate text-[11px] text-ink-muted">
                       {item.cantidad_solicitada || categoriaNombre}
+                      {lugarNombre ? ` · 📍 ${lugarNombre}` : ""}
                     </p>
                     {item.nota && (
                       <p className="mt-1 line-clamp-2 rounded-lg bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink">
@@ -468,7 +499,7 @@ export function SharedListPage() {
           </ul>
         ) : (
           <ul className="space-y-2.5">
-            {visibleItems.map(({ item, producto, categoriaNombre }) => {
+            {visibleItems.map(({ item, producto, categoriaNombre, lugarNombre }) => {
               const isBought = item.estado === "comprado";
               const isUnavailable = item.estado === "no_encontrado";
 
@@ -505,6 +536,7 @@ export function SharedListPage() {
                         </p>
                         <p className="text-xs text-ink-muted">
                           {categoriaNombre}
+                          {lugarNombre ? ` · 📍 ${lugarNombre}` : ""}
                           {item.cantidad_solicitada
                             ? ` · Pedidos: ${item.cantidad_solicitada}`
                             : ""}
