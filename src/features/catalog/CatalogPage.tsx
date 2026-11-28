@@ -93,6 +93,9 @@ export function CatalogPage() {
   );
   const [draggedProdId, setDraggedProdId] = useState<string | null>(null);
   const [dragOverProdId, setDragOverProdId] = useState<string | null>(null);
+  const [routeSearch, setRouteSearch] = useState("");
+  const [routeCatFilter, setRouteCatFilter] = useState("all");
+  const [routeOnlyAssigned, setRouteOnlyAssigned] = useState(false);
 
   // Tipos state
   const [newTipo, setNewTipo] = useState("");
@@ -820,6 +823,27 @@ export function CatalogPage() {
                     const activeItems =
                       modoRuta === "productos" ? orderedLugarProds : orderedCats;
 
+                    const filteredRouteItems = (() => {
+                      const q = routeSearch.trim().toLowerCase();
+                      if (modoRuta === "categorias") {
+                        return orderedCats.filter(
+                          (c) => !q || c.nombre.toLowerCase().includes(q),
+                        );
+                      }
+                      return orderedLugarProds.filter((p) => {
+                        if (routeOnlyAssigned && p.lugar_id !== l.id)
+                          return false;
+                        if (
+                          routeCatFilter !== "all" &&
+                          p.categoria_id !== routeCatFilter
+                        )
+                          return false;
+                        if (q && !p.nombre.toLowerCase().includes(q))
+                          return false;
+                        return true;
+                      });
+                    })();
+
                     return (
                     <div className="mt-3 space-y-3 border-t border-border-subtle pt-3">
                       <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface p-2">
@@ -937,43 +961,139 @@ export function CatalogPage() {
                         )}
                       </div>
 
+                      {/* Buscador y filtros para ordenar rápido */}
+                      <div className="grid gap-2 rounded-xl border border-border-subtle bg-surface p-2.5 sm:grid-cols-12">
+                        <div className="relative sm:col-span-5">
+                          <Search
+                            className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted"
+                            aria-hidden="true"
+                          />
+                          <input
+                            type="search"
+                            value={routeSearch}
+                            onChange={(e) => setRouteSearch(e.target.value)}
+                            placeholder={
+                              modoRuta === "productos"
+                                ? "Buscar producto..."
+                                : "Buscar categoría..."
+                            }
+                            className="min-h-9 w-full rounded-lg border border-border-subtle bg-canvas pr-2 pl-8 text-xs text-ink focus:border-brand focus:outline-none"
+                          />
+                        </div>
+                        {modoRuta === "productos" && (
+                          <>
+                            <select
+                              aria-label="Filtrar ruta por categoría"
+                              value={routeCatFilter}
+                              onChange={(e) =>
+                                setRouteCatFilter(e.target.value)
+                              }
+                              className="min-h-9 rounded-lg border border-border-subtle bg-canvas px-2 text-xs text-ink sm:col-span-4"
+                            >
+                              <option value="all">Todas las categorías</option>
+                              {categorias.map((c) => (
+                                <option key={c.id} value={c.id}>
+                                  {c.icono} {c.nombre}
+                                </option>
+                              ))}
+                            </select>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setRouteOnlyAssigned((prev) => !prev)
+                              }
+                              className={`min-h-9 rounded-lg px-2.5 text-[11px] font-bold sm:col-span-3 ${
+                                routeOnlyAssigned
+                                  ? "bg-brand text-white"
+                                  : "border border-border-subtle bg-canvas text-ink-muted hover:text-ink"
+                              }`}
+                            >
+                              {routeOnlyAssigned
+                                ? `Solo de ${l.nombre}`
+                                : `Ver solo de ${l.nombre}`}
+                            </button>
+                          </>
+                        )}
+                      </div>
+
                       {tapSequenceLugarId === l.id ? (
-                        <div className="flex flex-wrap gap-2">
-                          {activeItems.map((entry) => {
-                            const seqIdx = tapSequenceIds.indexOf(entry.id);
-                            const picked = seqIdx >= 0;
-                            return (
-                              <button
-                                key={entry.id}
-                                type="button"
-                                onClick={() => {
-                                  setTapSequenceIds((prev) =>
-                                    prev.includes(entry.id)
-                                      ? prev.filter((id) => id !== entry.id)
-                                      : [...prev, entry.id],
+                        <div className="space-y-3">
+                          {tapSequenceIds.length > 0 && (
+                            <div className="rounded-xl border border-brand/30 bg-brand-soft/40 p-2.5">
+                              <p className="mb-1.5 text-[11px] font-bold text-brand">
+                                Secuencia seleccionada ({tapSequenceIds.length}):
+                              </p>
+                              <div className="flex flex-wrap gap-1.5">
+                                {tapSequenceIds.map((id, idx) => {
+                                  const item = activeItems.find(
+                                    (x) => x.id === id,
                                   );
-                                }}
-                                className={`tap-press flex min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-bold ${
-                                  picked
-                                    ? "border-brand bg-brand text-white"
-                                    : "border-border-subtle bg-surface text-ink hover:border-brand/40"
-                                }`}
-                              >
-                                {picked && (
-                                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-[11px] font-extrabold text-brand">
-                                    {seqIdx + 1}
+                                  if (!item) return null;
+                                  return (
+                                    <button
+                                      key={id}
+                                      type="button"
+                                      onClick={() =>
+                                        setTapSequenceIds((prev) =>
+                                          prev.filter((x) => x !== id),
+                                        )
+                                      }
+                                      title="Clic para quitar de la secuencia"
+                                      className="inline-flex items-center gap-1 rounded-lg bg-brand px-2 py-1 text-[11px] font-bold text-white"
+                                    >
+                                      <span>{idx + 1}.</span>
+                                      <span>
+                                        {item.icono} {item.nombre}
+                                      </span>
+                                      <X className="h-3 w-3 opacity-80" />
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+                          )}
+
+                          <div className="flex max-h-80 flex-wrap gap-2 overflow-y-auto pr-1">
+                            {filteredRouteItems.map((entry) => {
+                              const seqIdx = tapSequenceIds.indexOf(entry.id);
+                              const picked = seqIdx >= 0;
+                              return (
+                                <button
+                                  key={entry.id}
+                                  type="button"
+                                  onClick={() => {
+                                    setTapSequenceIds((prev) =>
+                                      prev.includes(entry.id)
+                                        ? prev.filter((id) => id !== entry.id)
+                                        : [...prev, entry.id],
+                                    );
+                                  }}
+                                  className={`tap-press flex min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-bold ${
+                                    picked
+                                      ? "border-brand bg-brand text-white"
+                                      : "border-border-subtle bg-surface text-ink hover:border-brand/40"
+                                  }`}
+                                >
+                                  {picked && (
+                                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-[11px] font-extrabold text-brand">
+                                      {seqIdx + 1}
+                                    </span>
+                                  )}
+                                  <span>
+                                    {entry.icono} {entry.nombre}
                                   </span>
-                                )}
-                                <span>
-                                  {entry.icono} {entry.nombre}
-                                </span>
-                              </button>
-                            );
-                          })}
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
                       ) : modoRuta === "productos" ? (
-                        <div className="space-y-1.5">
-                          {orderedLugarProds.map((prod, pIdx) => {
+                        <div className="max-h-96 space-y-1.5 overflow-y-auto pr-1">
+                          {(filteredRouteItems as typeof orderedLugarProds).map(
+                            (prod) => {
+                              const pIdx = orderedLugarProds.findIndex(
+                                (x) => x.id === prod.id,
+                              );
                             const isDragging = draggedProdId === prod.id;
                             const isDragOver = dragOverProdId === prod.id;
                             const cat = categorias.find(
@@ -1085,8 +1205,12 @@ export function CatalogPage() {
                           })}
                         </div>
                       ) : (
-                        <div className="space-y-1.5">
-                          {orderedCats.map((cat, idx) => {
+                        <div className="max-h-96 space-y-1.5 overflow-y-auto pr-1">
+                          {(filteredRouteItems as typeof orderedCats).map(
+                            (cat) => {
+                              const idx = orderedCats.findIndex(
+                                (x) => x.id === cat.id,
+                              );
                             const isDragging = draggedCatId === cat.id;
                             const isDragOver = dragOverCatId === cat.id;
                             const catKey = `${l.id}:${cat.id}`;
