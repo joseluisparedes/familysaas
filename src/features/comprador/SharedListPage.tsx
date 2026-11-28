@@ -353,53 +353,67 @@ export function SharedListPage() {
               return (
                 <li
                   key={item.id}
-                  className={`flex flex-col justify-between rounded-2xl border p-3 transition-colors ${
+                  className={`flex flex-col justify-between rounded-2xl p-3 transition-colors ${
                     isBought
-                      ? "border-comprado/40 bg-comprado-soft/60"
+                      ? "border-2 border-comprado bg-comprado-soft"
                       : isUnavailable
-                        ? "border-no-encontrado/30 bg-no-encontrado-soft/60"
-                        : "border-border-subtle bg-surface"
+                        ? "border-2 border-no-encontrado/50 bg-no-encontrado-soft"
+                        : "border border-border-subtle bg-surface"
                   }`}
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
                       <span
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-canvas text-2xl"
+                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-2xl ${
+                          isBought || isUnavailable ? "bg-white/80" : "bg-canvas"
+                        }`}
                         aria-hidden="true"
                       >
                         {producto.icono}
                       </span>
-                      {!isClosed && !isBought && (
-                        <input
-                          type="number"
-                          inputMode="decimal"
-                          step="0.10"
-                          min="0"
-                          placeholder="S/"
-                          aria-label={`Precio opcional para ${producto.nombre}`}
-                          value={
-                            priceDrafts[item.id] ??
-                            (item.precio_centimos
-                              ? (item.precio_centimos / 100).toFixed(2)
-                              : "")
-                          }
-                          onChange={(e) =>
-                            setPriceDrafts((prev) => ({
-                              ...prev,
-                              [item.id]: e.target.value,
-                            }))
-                          }
-                          className="min-h-8 w-16 rounded-lg border border-border-subtle bg-canvas px-1.5 text-right font-mono text-xs text-ink focus:border-brand focus:outline-none"
-                        />
+                      {isBought ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-comprado px-2 py-0.5 text-[10px] font-bold text-white">
+                          <Check className="h-3 w-3" aria-hidden="true" />
+                          Comprado
+                        </span>
+                      ) : isUnavailable ? (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-no-encontrado px-2 py-0.5 text-[10px] font-bold text-white">
+                          <XCircle className="h-3 w-3" aria-hidden="true" />
+                          No hay
+                        </span>
+                      ) : (
+                        !isClosed && (
+                          <input
+                            type="number"
+                            inputMode="decimal"
+                            step="0.10"
+                            min="0"
+                            placeholder="S/"
+                            aria-label={`Precio opcional para ${producto.nombre}`}
+                            value={
+                              priceDrafts[item.id] ??
+                              (item.precio_centimos
+                                ? (item.precio_centimos / 100).toFixed(2)
+                                : "")
+                            }
+                            onChange={(e) =>
+                              setPriceDrafts((prev) => ({
+                                ...prev,
+                                [item.id]: e.target.value,
+                              }))
+                            }
+                            className="min-h-8 w-16 rounded-lg border border-border-subtle bg-canvas px-1.5 text-right font-mono text-xs text-ink focus:border-brand focus:outline-none"
+                          />
+                        )
                       )}
                     </div>
 
                     <p
                       className={`mt-2.5 font-display text-sm font-extrabold leading-snug ${
                         isBought
-                          ? "text-comprado line-through"
+                          ? "text-comprado line-through opacity-80"
                           : isUnavailable
-                            ? "text-no-encontrado"
+                            ? "text-no-encontrado line-through opacity-80"
                             : "text-ink"
                       }`}
                     >
@@ -422,29 +436,31 @@ export function SharedListPage() {
                       onClick={() => handleToggleBought(item.id, isBought)}
                       className={`tap-press flex min-h-10 w-full items-center justify-center gap-1 rounded-xl px-2 text-xs font-bold disabled:opacity-60 ${
                         isBought
-                          ? "bg-comprado text-white"
+                          ? "border border-comprado/40 bg-white text-comprado hover:bg-white/80"
                           : "bg-brand text-white hover:bg-brand-hover"
                       }`}
                     >
                       <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>{isBought ? "Comprado" : "Comprar"}</span>
+                      <span>{isBought ? "Deshacer compra" : "Comprar"}</span>
                     </button>
 
-                    <button
-                      type="button"
-                      disabled={isClosed}
-                      onClick={() =>
-                        handleMarkUnavailable(item.id, isUnavailable)
-                      }
-                      className={`tap-press flex min-h-9 w-full items-center justify-center gap-1 rounded-xl px-2 text-[11px] font-bold disabled:opacity-60 ${
-                        isUnavailable
-                          ? "bg-no-encontrado text-white"
-                          : "border border-border-subtle bg-canvas text-ink-muted hover:text-no-encontrado"
-                      }`}
-                    >
-                      <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>{isUnavailable ? "Deshacer" : "No hay"}</span>
-                    </button>
+                    {!isBought && (
+                      <button
+                        type="button"
+                        disabled={isClosed}
+                        onClick={() =>
+                          handleMarkUnavailable(item.id, isUnavailable)
+                        }
+                        className={`tap-press flex min-h-9 w-full items-center justify-center gap-1 rounded-xl px-2 text-[11px] font-bold disabled:opacity-60 ${
+                          isUnavailable
+                            ? "border border-no-encontrado/40 bg-white text-no-encontrado"
+                            : "border border-border-subtle bg-canvas text-ink-muted hover:text-no-encontrado"
+                        }`}
+                      >
+                        <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                        <span>{isUnavailable ? "Deshacer" : "No hay"}</span>
+                      </button>
+                    )}
                   </div>
                 </li>
               );
