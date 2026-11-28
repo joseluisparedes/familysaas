@@ -33,7 +33,7 @@ CREATE OR REPLACE FUNCTION hogar.app_login(p_correo text, p_clave text)
 RETURNS jsonb
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = hogar, public
+SET search_path = hogar, public, extensions
 AS $$
 DECLARE
   v_email text := lower(trim(p_correo));
