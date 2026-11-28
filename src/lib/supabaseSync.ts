@@ -113,7 +113,9 @@ export function broadcastLiveSync(scope: "household" | "platform", hogarId?: str
           payload: { scope, hogarId: hogarId ?? null, ts: Date.now() },
         })
         .then(() => {
-          void supabase.removeChannel(ch);
+          setTimeout(() => {
+            void supabase.removeChannel(ch);
+          }, 500);
         });
     }
   });
@@ -124,7 +126,7 @@ export function subscribeLiveSync(
 ) {
   if (!isSupabaseConfigured) return () => {};
   const ch = supabase
-    .channel(`${LIVE_CHANNEL}-${Math.random().toString(36).slice(2, 7)}`)
+    .channel(LIVE_CHANNEL)
     .on("broadcast", { event: "sync" }, (msg) => {
       onSync((msg.payload ?? {}) as { scope?: string; hogarId?: string | null });
     })

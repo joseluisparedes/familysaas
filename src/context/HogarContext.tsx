@@ -971,7 +971,24 @@ export function HogarProvider({ children }: { children: ReactNode }) {
         void refreshSupabaseActive();
       }
     });
-    return unsub;
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === "visible") {
+        void refreshSupabaseActive();
+      }
+    };
+    window.addEventListener("focus", onFocusOrVisible);
+    document.addEventListener("visibilitychange", onFocusOrVisible);
+    const pollId = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void refreshSupabaseActive();
+      }
+    }, 4000);
+    return () => {
+      unsub();
+      window.removeEventListener("focus", onFocusOrVisible);
+      document.removeEventListener("visibilitychange", onFocusOrVisible);
+      window.clearInterval(pollId);
+    };
   }, [session.mode, session.usuario?.hogar_id, refreshSupabaseActive]);
 
   const currentHogarId = session.usuario?.hogar_id ?? "h-perez";

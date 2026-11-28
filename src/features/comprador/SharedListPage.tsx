@@ -41,8 +41,8 @@ export function SharedListPage() {
   useEffect(() => {
     if (localShared || !isSupabaseConfigured || !token) return;
     let active = true;
-    const loadRemote = async () => {
-      setLoadingRemote(true);
+    const loadRemote = async (silent = false) => {
+      if (!silent) setLoadingRemote(true);
       try {
         const { data } = await supabase.rpc("get_shared_list_by_token", {
           p_token: token,
@@ -51,16 +51,31 @@ export function SharedListPage() {
           setRemoteShared(data as typeof remoteShared);
         }
       } finally {
-        if (active) setLoadingRemote(false);
+        if (active && !silent) setLoadingRemote(false);
       }
     };
-    void loadRemote();
+    void loadRemote(false);
     const unsub = subscribeLiveSync(() => {
-      void loadRemote();
+      void loadRemote(true);
     });
+    const onFocusOrVisible = () => {
+      if (document.visibilityState === "visible") {
+        void loadRemote(true);
+      }
+    };
+    window.addEventListener("focus", onFocusOrVisible);
+    document.addEventListener("visibilitychange", onFocusOrVisible);
+    const pollId = window.setInterval(() => {
+      if (document.visibilityState === "visible") {
+        void loadRemote(true);
+      }
+    }, 4000);
     return () => {
       active = false;
       unsub();
+      window.removeEventListener("focus", onFocusOrVisible);
+      document.removeEventListener("visibilitychange", onFocusOrVisible);
+      window.clearInterval(pollId);
     };
   }, [localShared, token]);
 
