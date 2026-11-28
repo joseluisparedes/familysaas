@@ -84,7 +84,7 @@ export function AppShell({
                 to: "/catalogo",
                 label: "Catálogo",
                 icon: Package,
-                roles: ["propietario", "comprador"] as RolHogar[],
+                roles: ["propietario", "comprador", "solicitante"] as RolHogar[],
               },
             ]
           : []),

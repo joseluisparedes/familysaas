@@ -43,7 +43,8 @@ export function CatalogPage() {
 
   const canManage =
     session.usuario?.rol === "propietario" ||
-    session.usuario?.rol === "comprador";
+    session.usuario?.rol === "comprador" ||
+    session.usuario?.rol === "solicitante";
   const [activeTab, setActiveTab] = useState<CatalogTab>("productos");
   const [feedback, setFeedback] = useState<string | null>(null);
 

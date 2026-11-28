@@ -54,7 +54,8 @@ export function CyclesPage() {
 
   const canCreate =
     session.usuario?.rol === "propietario" ||
-    session.usuario?.rol === "comprador";
+    session.usuario?.rol === "comprador" ||
+    session.usuario?.rol === "solicitante";
 
   const activeCycles = ciclos.filter((c) => c.estado !== "cerrado");
   const closedCycles = ciclos.filter((c) => c.estado === "cerrado");
