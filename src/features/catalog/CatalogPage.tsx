@@ -38,6 +38,7 @@ export function CatalogPage() {
     addLugar,
     updateLugar,
     updateLugarOrdenCategorias,
+    updateLugarOrdenProductos,
     removeLugar,
     addTipoLista,
     updateTipoLista,
@@ -86,6 +87,11 @@ export function CatalogPage() {
     null,
   );
   const [tapSequenceIds, setTapSequenceIds] = useState<string[]>([]);
+  const [expandedRouteCatKey, setExpandedRouteCatKey] = useState<string | null>(
+    null,
+  );
+  const [draggedProdId, setDraggedProdId] = useState<string | null>(null);
+  const [dragOverProdId, setDragOverProdId] = useState<string | null>(null);
 
   // Tipos state
   const [newTipo, setNewTipo] = useState("");
@@ -882,90 +888,299 @@ export function CatalogPage() {
                           {orderedCats.map((cat, idx) => {
                             const isDragging = draggedCatId === cat.id;
                             const isDragOver = dragOverCatId === cat.id;
+                            const catKey = `${l.id}:${cat.id}`;
+                            const isProdsOpen = expandedRouteCatKey === catKey;
+
+                            const rawCatProds = productos.filter(
+                              (p) =>
+                                p.categoria_id === cat.id &&
+                                (!p.lugar_id || p.lugar_id === l.id),
+                            );
+                            const orderedCatProds = (() => {
+                              const customProds = l.orden_productos ?? [];
+                              const byId = new Map(
+                                rawCatProds.map((p) => [p.id, p]),
+                              );
+                              const result = customProds
+                                .map((id) => byId.get(id))
+                                .filter((p): p is NonNullable<typeof p> =>
+                                  Boolean(p),
+                                );
+                              const seen = new Set(result.map((p) => p.id));
+                              for (const p of rawCatProds) {
+                                if (!seen.has(p.id)) result.push(p);
+                              }
+                              return result;
+                            })();
+
+                            const saveLugarProdOrder = (
+                              newCatProdIds: string[],
+                            ) => {
+                              const catSet = new Set(
+                                rawCatProds.map((p) => p.id),
+                              );
+                              const others = (l.orden_productos ?? []).filter(
+                                (id) => !catSet.has(id),
+                              );
+                              updateLugarOrdenProductos(l.id, [
+                                ...others,
+                                ...newCatProdIds,
+                              ]);
+                            };
+
+                            const moveProdInCat = (
+                              prodIndex: number,
+                              dir: -1 | 1,
+                            ) => {
+                              const targetIdx = prodIndex + dir;
+                              if (
+                                targetIdx < 0 ||
+                                targetIdx >= orderedCatProds.length
+                              )
+                                return;
+                              const ids = orderedCatProds.map((p) => p.id);
+                              const tmp = ids[prodIndex];
+                              ids[prodIndex] = ids[targetIdx];
+                              ids[targetIdx] = tmp;
+                              saveLugarProdOrder(ids);
+                            };
+
                             return (
-                              <div
-                                key={cat.id}
-                                draggable={canManage}
-                                onDragStart={(e) => {
-                                  setDraggedCatId(cat.id);
-                                  e.dataTransfer.effectAllowed = "move";
-                                }}
-                                onDragOver={(e) => {
-                                  e.preventDefault();
-                                  if (draggedCatId && draggedCatId !== cat.id) {
-                                    setDragOverCatId(cat.id);
-                                  }
-                                }}
-                                onDragLeave={() => {
-                                  if (dragOverCatId === cat.id) {
+                              <div key={cat.id} className="space-y-1">
+                                <div
+                                  draggable={canManage}
+                                  onDragStart={(e) => {
+                                    setDraggedCatId(cat.id);
+                                    e.dataTransfer.effectAllowed = "move";
+                                  }}
+                                  onDragOver={(e) => {
+                                    e.preventDefault();
+                                    if (
+                                      draggedCatId &&
+                                      draggedCatId !== cat.id
+                                    ) {
+                                      setDragOverCatId(cat.id);
+                                    }
+                                  }}
+                                  onDragLeave={() => {
+                                    if (dragOverCatId === cat.id) {
+                                      setDragOverCatId(null);
+                                    }
+                                  }}
+                                  onDrop={(e) => {
+                                    e.preventDefault();
                                     setDragOverCatId(null);
-                                  }
-                                }}
-                                onDrop={(e) => {
-                                  e.preventDefault();
-                                  setDragOverCatId(null);
-                                  if (!draggedCatId || draggedCatId === cat.id) {
+                                    if (
+                                      !draggedCatId ||
+                                      draggedCatId === cat.id
+                                    ) {
+                                      setDraggedCatId(null);
+                                      return;
+                                    }
+                                    const ids = orderedCats.map((c) => c.id);
+                                    const fromIdx = ids.indexOf(draggedCatId);
+                                    const toIdx = ids.indexOf(cat.id);
+                                    if (fromIdx >= 0 && toIdx >= 0) {
+                                      const [moved] = ids.splice(fromIdx, 1);
+                                      ids.splice(toIdx, 0, moved);
+                                      updateLugarOrdenCategorias(l.id, ids);
+                                    }
                                     setDraggedCatId(null);
-                                    return;
-                                  }
-                                  const ids = orderedCats.map((c) => c.id);
-                                  const fromIdx = ids.indexOf(draggedCatId);
-                                  const toIdx = ids.indexOf(cat.id);
-                                  if (fromIdx >= 0 && toIdx >= 0) {
-                                    const [moved] = ids.splice(fromIdx, 1);
-                                    ids.splice(toIdx, 0, moved);
-                                    updateLugarOrdenCategorias(l.id, ids);
-                                  }
-                                  setDraggedCatId(null);
-                                }}
-                                onDragEnd={() => {
-                                  setDraggedCatId(null);
-                                  setDragOverCatId(null);
-                                }}
-                                className={`flex items-center justify-between gap-2 rounded-xl border bg-surface px-3 py-2 transition-colors ${
-                                  canManage ? "cursor-grab active:cursor-grabbing" : ""
-                                } ${
-                                  isDragging
-                                    ? "border-brand/40 opacity-50"
-                                    : isDragOver
-                                      ? "border-2 border-brand bg-brand-soft/40"
-                                      : "border-border-subtle"
-                                }`}
-                              >
-                                <div className="flex min-w-0 items-center gap-2">
-                                  {canManage && (
-                                    <GripVertical
-                                      className="h-4 w-4 shrink-0 text-ink-muted"
-                                      aria-hidden="true"
-                                    />
-                                  )}
-                                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-brand-soft font-mono text-xs font-extrabold text-brand">
-                                    {idx + 1}
-                                  </span>
-                                  <span className="truncate text-xs font-semibold text-ink">
-                                    {cat.icono} {cat.nombre}
-                                  </span>
+                                  }}
+                                  onDragEnd={() => {
+                                    setDraggedCatId(null);
+                                    setDragOverCatId(null);
+                                  }}
+                                  className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border bg-surface px-3 py-2 transition-colors ${
+                                    canManage
+                                      ? "cursor-grab active:cursor-grabbing"
+                                      : ""
+                                  } ${
+                                    isDragging
+                                      ? "border-brand/40 opacity-50"
+                                      : isDragOver
+                                        ? "border-2 border-brand bg-brand-soft/40"
+                                        : "border-border-subtle"
+                                  }`}
+                                >
+                                  <div className="flex min-w-0 items-center gap-2">
+                                    {canManage && (
+                                      <GripVertical
+                                        className="h-4 w-4 shrink-0 text-ink-muted"
+                                        aria-hidden="true"
+                                      />
+                                    )}
+                                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-brand-soft font-mono text-xs font-extrabold text-brand">
+                                      {idx + 1}
+                                    </span>
+                                    <span className="truncate text-xs font-semibold text-ink">
+                                      {cat.icono} {cat.nombre}
+                                    </span>
+                                  </div>
+                                  <div className="flex shrink-0 items-center gap-1">
+                                    {orderedCatProds.length > 0 && (
+                                      <button
+                                        type="button"
+                                        onClick={() =>
+                                          setExpandedRouteCatKey(
+                                            isProdsOpen ? null : catKey,
+                                          )
+                                        }
+                                        className={`rounded-lg border px-2 py-1 text-[11px] font-bold ${
+                                          isProdsOpen
+                                            ? "border-brand bg-brand-soft text-brand"
+                                            : "border-border-subtle bg-canvas text-ink-muted hover:text-ink"
+                                        }`}
+                                      >
+                                        Productos ({orderedCatProds.length})
+                                      </button>
+                                    )}
+                                    {canManage && (
+                                      <>
+                                        <button
+                                          type="button"
+                                          disabled={idx === 0}
+                                          onClick={() =>
+                                            moveCatInLugar(idx, -1)
+                                          }
+                                          aria-label={`Subir ${cat.nombre} en ${l.nombre}`}
+                                          className="rounded-lg border border-border-subtle bg-canvas p-1 text-ink-muted disabled:opacity-30"
+                                        >
+                                          <ArrowUp className="h-3.5 w-3.5" />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          disabled={
+                                            idx === orderedCats.length - 1
+                                          }
+                                          onClick={() => moveCatInLugar(idx, 1)}
+                                          aria-label={`Bajar ${cat.nombre} en ${l.nombre}`}
+                                          className="rounded-lg border border-border-subtle bg-canvas p-1 text-ink-muted disabled:opacity-30"
+                                        >
+                                          <ArrowDown className="h-3.5 w-3.5" />
+                                        </button>
+                                      </>
+                                    )}
+                                  </div>
                                 </div>
-                                {canManage && (
-                                  <div className="flex shrink-0 gap-1">
-                                    <button
-                                      type="button"
-                                      disabled={idx === 0}
-                                      onClick={() => moveCatInLugar(idx, -1)}
-                                      aria-label={`Subir ${cat.nombre} en ${l.nombre}`}
-                                      className="rounded-lg border border-border-subtle bg-canvas p-1 text-ink-muted disabled:opacity-30"
-                                    >
-                                      <ArrowUp className="h-3.5 w-3.5" />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      disabled={idx === orderedCats.length - 1}
-                                      onClick={() => moveCatInLugar(idx, 1)}
-                                      aria-label={`Bajar ${cat.nombre} en ${l.nombre}`}
-                                      className="rounded-lg border border-border-subtle bg-canvas p-1 text-ink-muted disabled:opacity-30"
-                                    >
-                                      <ArrowDown className="h-3.5 w-3.5" />
-                                    </button>
+
+                                {isProdsOpen && (
+                                  <div className="ml-6 space-y-1 rounded-xl border border-border-subtle bg-surface-subtle/60 p-2">
+                                    <p className="text-[11px] font-semibold text-ink-muted">
+                                      Orden de productos en {cat.nombre} (
+                                      {l.nombre}):
+                                    </p>
+                                    {orderedCatProds.map((prod, pIdx) => {
+                                      const isProdDragging =
+                                        draggedProdId === prod.id;
+                                      const isProdOver =
+                                        dragOverProdId === prod.id;
+                                      return (
+                                        <div
+                                          key={prod.id}
+                                          draggable={canManage}
+                                          onDragStart={(e) => {
+                                            e.stopPropagation();
+                                            setDraggedProdId(prod.id);
+                                            e.dataTransfer.effectAllowed =
+                                              "move";
+                                          }}
+                                          onDragOver={(e) => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            if (
+                                              draggedProdId &&
+                                              draggedProdId !== prod.id
+                                            ) {
+                                              setDragOverProdId(prod.id);
+                                            }
+                                          }}
+                                          onDrop={(e) => {
+                                            e.preventDefault();
+                                            e.stopPropagation();
+                                            setDragOverProdId(null);
+                                            if (
+                                              !draggedProdId ||
+                                              draggedProdId === prod.id
+                                            ) {
+                                              setDraggedProdId(null);
+                                              return;
+                                            }
+                                            const ids = orderedCatProds.map(
+                                              (p) => p.id,
+                                            );
+                                            const fromIdx =
+                                              ids.indexOf(draggedProdId);
+                                            const toIdx = ids.indexOf(prod.id);
+                                            if (fromIdx >= 0 && toIdx >= 0) {
+                                              const [moved] = ids.splice(
+                                                fromIdx,
+                                                1,
+                                              );
+                                              ids.splice(toIdx, 0, moved);
+                                              saveLugarProdOrder(ids);
+                                            }
+                                            setDraggedProdId(null);
+                                          }}
+                                          onDragEnd={() => {
+                                            setDraggedProdId(null);
+                                            setDragOverProdId(null);
+                                          }}
+                                          className={`flex items-center justify-between gap-2 rounded-lg border bg-surface px-2.5 py-1.5 ${
+                                            canManage
+                                              ? "cursor-grab active:cursor-grabbing"
+                                              : ""
+                                          } ${
+                                            isProdDragging
+                                              ? "opacity-50"
+                                              : isProdOver
+                                                ? "border-2 border-brand"
+                                                : "border-border-subtle"
+                                          }`}
+                                        >
+                                          <div className="flex min-w-0 items-center gap-2">
+                                            {canManage && (
+                                              <GripVertical className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+                                            )}
+                                            <span className="font-mono text-[11px] font-bold text-brand">
+                                              {idx + 1}.{pIdx + 1}
+                                            </span>
+                                            <span className="truncate text-xs text-ink">
+                                              {prod.icono} {prod.nombre}
+                                            </span>
+                                          </div>
+                                          {canManage && (
+                                            <div className="flex shrink-0 gap-1">
+                                              <button
+                                                type="button"
+                                                disabled={pIdx === 0}
+                                                onClick={() =>
+                                                  moveProdInCat(pIdx, -1)
+                                                }
+                                                aria-label={`Subir ${prod.nombre}`}
+                                                className="rounded border border-border-subtle bg-canvas p-0.5 text-ink-muted disabled:opacity-30"
+                                              >
+                                                <ArrowUp className="h-3 w-3" />
+                                              </button>
+                                              <button
+                                                type="button"
+                                                disabled={
+                                                  pIdx ===
+                                                  orderedCatProds.length - 1
+                                                }
+                                                onClick={() =>
+                                                  moveProdInCat(pIdx, 1)
+                                                }
+                                                aria-label={`Bajar ${prod.nombre}`}
+                                                className="rounded border border-border-subtle bg-canvas p-0.5 text-ink-muted disabled:opacity-30"
+                                              >
+                                                <ArrowDown className="h-3 w-3" />
+                                              </button>
+                                            </div>
+                                          )}
+                                        </div>
+                                      );
+                                    })}
                                   </div>
                                 )}
                               </div>

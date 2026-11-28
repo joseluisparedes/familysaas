@@ -35,6 +35,7 @@ export function SharedListPage() {
       categoriaOrden?: number;
       lugarNombre?: string;
       lugarOrdenCategorias?: string[];
+      lugarOrdenProductos?: string[];
     }>;
   } | null>(null);
   const [loadingRemote, setLoadingRemote] = useState(false);
@@ -174,6 +175,15 @@ export function SharedListPage() {
       return 1000 + (entry.categoriaOrden ?? 999);
     };
 
+    const getProdRank = (entry: (typeof filtered)[number]) => {
+      const customProds = entry.lugarOrdenProductos ?? [];
+      if (customProds.length > 0) {
+        const idx = customProds.indexOf(entry.producto.id);
+        if (idx >= 0) return idx;
+      }
+      return 10000;
+    };
+
     return [...filtered].sort((a, b) => {
       if (lugarFilter === "all") {
         const lugA = a.lugarNombre ?? "zzz";
@@ -182,6 +192,8 @@ export function SharedListPage() {
       }
       const rankDiff = getRouteRank(a) - getRouteRank(b);
       if (rankDiff !== 0) return rankDiff;
+      const prodDiff = getProdRank(a) - getProdRank(b);
+      if (prodDiff !== 0) return prodDiff;
       return a.producto.nombre.localeCompare(b.producto.nombre);
     });
   }, [items, onlyPending, lugarFilter]);

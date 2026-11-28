@@ -55,6 +55,7 @@ export interface LugarCompra {
   orden: number;
   activo: boolean;
   orden_categorias?: string[];
+  orden_productos?: string[];
 }
 
 export interface Ciclo {
