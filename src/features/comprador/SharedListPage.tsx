@@ -36,10 +36,12 @@ export function SharedListPage() {
   const [loadingRemote, setLoadingRemote] = useState(false);
 
   const localShared = getSharedListByToken(token);
-  const shared = localShared ?? remoteShared;
+  const shared = isSupabaseConfigured
+    ? (remoteShared ?? localShared)
+    : localShared;
 
   useEffect(() => {
-    if (localShared || !isSupabaseConfigured || !token) return;
+    if (!isSupabaseConfigured || !token) return;
     let active = true;
     const loadRemote = async (silent = false) => {
       if (!silent) setLoadingRemote(true);
@@ -77,7 +79,7 @@ export function SharedListPage() {
       document.removeEventListener("visibilitychange", onFocusOrVisible);
       window.clearInterval(pollId);
     };
-  }, [localShared, token]);
+  }, [token]);
 
   const summary = useMemo(() => {
     if (!shared) {
@@ -151,30 +153,30 @@ export function SharedListPage() {
     estado: EstadoItem,
     precioCentimos?: number,
   ) => {
-    if (localShared) {
+    if (!isSupabaseConfigured && localShared) {
       markItemByShareToken({ token, itemId, estado, precioCentimos });
       return;
     }
-    setRemoteShared((prev) =>
-      prev
-        ? {
-            ...prev,
-            items: prev.items.map((entry) =>
-              entry.item.id === itemId
-                ? {
-                    ...entry,
-                    item: {
-                      ...entry.item,
-                      estado,
-                      precio_centimos:
-                        precioCentimos ?? entry.item.precio_centimos,
-                    },
-                  }
-                : entry,
-            ),
-          }
-        : prev,
-    );
+    setRemoteShared((prev) => {
+      const base = prev ?? localShared;
+      if (!base) return prev;
+      return {
+        ...base,
+        items: base.items.map((entry) =>
+          entry.item.id === itemId
+            ? {
+                ...entry,
+                item: {
+                  ...entry.item,
+                  estado,
+                  precio_centimos:
+                    precioCentimos ?? entry.item.precio_centimos,
+                },
+              }
+            : entry,
+        ),
+      };
+    });
     if (isSupabaseConfigured) {
       void supabase
         .rpc("mark_shared_item_by_token", {
@@ -184,7 +186,7 @@ export function SharedListPage() {
           p_precio_centimos: precioCentimos ?? null,
         })
         .then(() => {
-          broadcastLiveSync("household", remoteShared?.ciclo.hogar_id);
+          broadcastLiveSync("household", shared?.ciclo.hogar_id);
         });
     }
   };
