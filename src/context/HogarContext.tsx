@@ -132,6 +132,7 @@ interface HogarContextValue {
   reorderCategoria: (id: string, dir: -1 | 1) => void;
   addLugar: (nombre: string) => void;
   updateLugar: (id: string, nombre: string) => void;
+  updateLugarModoRuta: (lugarId: string, modo: "categorias" | "productos") => void;
   updateLugarOrdenCategorias: (lugarId: string, ordenCategorias: string[]) => void;
   updateLugarOrdenProductos: (lugarId: string, ordenProductos: string[]) => void;
   removeLugar: (id: string) => void;
@@ -172,6 +173,7 @@ interface HogarContextValue {
       categoriaNombre: string;
       categoriaOrden?: number;
       lugarNombre?: string;
+      lugarModoRuta?: "categorias" | "productos";
       lugarOrdenCategorias?: string[];
       lugarOrdenProductos?: string[];
     }>;
@@ -1557,6 +1559,21 @@ export function HogarProvider({ children }: { children: ReactNode }) {
     );
   };
 
+  const updateLugarModoRuta = (
+    lugarId: string,
+    modo: "categorias" | "productos",
+  ) => {
+    setLugares((prev) =>
+      prev.map((l) => (l.id === lugarId ? { ...l, modo_ruta: modo } : l)),
+    );
+    syncRpc(
+      "update_lugar_modo_ruta",
+      { p_id: lugarId, p_hogar_id: currentHogarId, p_modo_ruta: modo },
+      "household",
+      currentHogarId,
+    );
+  };
+
   const updateLugarOrdenCategorias = (
     lugarId: string,
     ordenCategorias: string[],
@@ -1896,6 +1913,7 @@ export function HogarProvider({ children }: { children: ReactNode }) {
           categoriaNombre: cat?.nombre ?? "Otros",
           categoriaOrden: cat?.orden ?? 999,
           lugarNombre: lug?.nombre,
+          lugarModoRuta: lug?.modo_ruta ?? "categorias",
           lugarOrdenCategorias: lug?.orden_categorias ?? [],
           lugarOrdenProductos: lug?.orden_productos ?? [],
         };
@@ -1909,6 +1927,7 @@ export function HogarProvider({ children }: { children: ReactNode }) {
           categoriaNombre: string;
           categoriaOrden: number;
           lugarNombre: string | undefined;
+          lugarModoRuta: "categorias" | "productos";
           lugarOrdenCategorias: string[];
           lugarOrdenProductos: string[];
         } => entry !== null,
@@ -2313,6 +2332,7 @@ export function HogarProvider({ children }: { children: ReactNode }) {
         reorderCategoria,
         addLugar,
         updateLugar,
+        updateLugarModoRuta,
         updateLugarOrdenCategorias,
         updateLugarOrdenProductos,
         removeLugar,

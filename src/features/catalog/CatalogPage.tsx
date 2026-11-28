@@ -37,6 +37,7 @@ export function CatalogPage() {
     reorderCategoria,
     addLugar,
     updateLugar,
+    updateLugarModoRuta,
     updateLugarOrdenCategorias,
     updateLugarOrdenProductos,
     removeLugar,
@@ -787,13 +788,89 @@ export function CatalogPage() {
                     </div>
                   </div>
 
-                  {isRouteOpen && (
+                  {isRouteOpen && (() => {
+                    const modoRuta = l.modo_ruta ?? "categorias";
+                    const lugarProds = productos.filter(
+                      (p) => !p.lugar_id || p.lugar_id === l.id,
+                    );
+                    const orderedLugarProds = (() => {
+                      const custom = l.orden_productos ?? [];
+                      const byId = new Map(lugarProds.map((p) => [p.id, p]));
+                      const res = custom
+                        .map((id) => byId.get(id))
+                        .filter((p): p is NonNullable<typeof p> => Boolean(p));
+                      const seen = new Set(res.map((p) => p.id));
+                      for (const p of lugarProds) {
+                        if (!seen.has(p.id)) res.push(p);
+                      }
+                      return res;
+                    })();
+
+                    const moveLugarProd = (pIdx: number, dir: -1 | 1) => {
+                      const target = pIdx + dir;
+                      if (target < 0 || target >= orderedLugarProds.length)
+                        return;
+                      const ids = orderedLugarProds.map((p) => p.id);
+                      const tmp = ids[pIdx];
+                      ids[pIdx] = ids[target];
+                      ids[target] = tmp;
+                      updateLugarOrdenProductos(l.id, ids);
+                    };
+
+                    const activeItems =
+                      modoRuta === "productos" ? orderedLugarProds : orderedCats;
+
+                    return (
                     <div className="mt-3 space-y-3 border-t border-border-subtle pt-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl bg-surface p-2">
+                        <span className="text-xs font-bold text-ink">
+                          ¿Cómo ordenas tu camino en {l.nombre}?
+                        </span>
+                        <div
+                          role="group"
+                          aria-label={`Modo de recorrido en ${l.nombre}`}
+                          className="inline-flex rounded-xl border border-border-subtle bg-canvas p-0.5"
+                        >
+                          <button
+                            type="button"
+                            disabled={!canManage}
+                            onClick={() => {
+                              setTapSequenceLugarId(null);
+                              setTapSequenceIds([]);
+                              updateLugarModoRuta(l.id, "categorias");
+                            }}
+                            className={`min-h-8 rounded-lg px-3 text-xs font-bold ${
+                              modoRuta === "categorias"
+                                ? "bg-brand text-white"
+                                : "text-ink-muted hover:text-ink"
+                            }`}
+                          >
+                            Por Categorías
+                          </button>
+                          <button
+                            type="button"
+                            disabled={!canManage}
+                            onClick={() => {
+                              setTapSequenceLugarId(null);
+                              setTapSequenceIds([]);
+                              updateLugarModoRuta(l.id, "productos");
+                            }}
+                            className={`min-h-8 rounded-lg px-3 text-xs font-bold ${
+                              modoRuta === "productos"
+                                ? "bg-brand text-white"
+                                : "text-ink-muted hover:text-ink"
+                            }`}
+                          >
+                            Por Productos
+                          </button>
+                        </div>
+                      </div>
+
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-xs text-ink-muted">
                           {tapSequenceLugarId === l.id
-                            ? `Toca las categorías en el orden en que caminas por ${l.nombre}:`
-                            : `Arrastra las categorías para ordenar tu recorrido en ${l.nombre}:`}
+                            ? `Toca ${modoRuta === "productos" ? "los productos" : "las categorías"} en el orden en que caminas por ${l.nombre}:`
+                            : `Arrastra ${modoRuta === "productos" ? "los productos" : "las categorías"} para ordenar tu recorrido en ${l.nombre}:`}
                         </p>
                         {canManage && (
                           <div className="flex items-center gap-1.5">
@@ -803,15 +880,26 @@ export function CatalogPage() {
                                   type="button"
                                   disabled={tapSequenceIds.length === 0}
                                   onClick={() => {
-                                    const remaining = orderedCats
-                                      .map((c) => c.id)
+                                    const remaining = activeItems
+                                      .map((item) => item.id)
                                       .filter(
                                         (id) => !tapSequenceIds.includes(id),
                                       );
-                                    updateLugarOrdenCategorias(l.id, [
+                                    const finalOrder = [
                                       ...tapSequenceIds,
                                       ...remaining,
-                                    ]);
+                                    ];
+                                    if (modoRuta === "productos") {
+                                      updateLugarOrdenProductos(
+                                        l.id,
+                                        finalOrder,
+                                      );
+                                    } else {
+                                      updateLugarOrdenCategorias(
+                                        l.id,
+                                        finalOrder,
+                                      );
+                                    }
                                     setTapSequenceLugarId(null);
                                     setTapSequenceIds([]);
                                   }}
@@ -819,7 +907,7 @@ export function CatalogPage() {
                                 >
                                   <Check className="h-3.5 w-3.5" />
                                   Aplicar orden ({tapSequenceIds.length}/
-                                  {orderedCats.length})
+                                  {activeItems.length})
                                 </button>
                                 <button
                                   type="button"
@@ -851,18 +939,18 @@ export function CatalogPage() {
 
                       {tapSequenceLugarId === l.id ? (
                         <div className="flex flex-wrap gap-2">
-                          {orderedCats.map((cat) => {
-                            const seqIdx = tapSequenceIds.indexOf(cat.id);
+                          {activeItems.map((entry) => {
+                            const seqIdx = tapSequenceIds.indexOf(entry.id);
                             const picked = seqIdx >= 0;
                             return (
                               <button
-                                key={cat.id}
+                                key={entry.id}
                                 type="button"
                                 onClick={() => {
                                   setTapSequenceIds((prev) =>
-                                    prev.includes(cat.id)
-                                      ? prev.filter((id) => id !== cat.id)
-                                      : [...prev, cat.id],
+                                    prev.includes(entry.id)
+                                      ? prev.filter((id) => id !== entry.id)
+                                      : [...prev, entry.id],
                                   );
                                 }}
                                 className={`tap-press flex min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-bold ${
@@ -877,9 +965,122 @@ export function CatalogPage() {
                                   </span>
                                 )}
                                 <span>
-                                  {cat.icono} {cat.nombre}
+                                  {entry.icono} {entry.nombre}
                                 </span>
                               </button>
+                            );
+                          })}
+                        </div>
+                      ) : modoRuta === "productos" ? (
+                        <div className="space-y-1.5">
+                          {orderedLugarProds.map((prod, pIdx) => {
+                            const isDragging = draggedProdId === prod.id;
+                            const isDragOver = dragOverProdId === prod.id;
+                            const cat = categorias.find(
+                              (c) => c.id === prod.categoria_id,
+                            );
+                            return (
+                              <div
+                                key={prod.id}
+                                draggable={canManage}
+                                onDragStart={(e) => {
+                                  setDraggedProdId(prod.id);
+                                  e.dataTransfer.effectAllowed = "move";
+                                }}
+                                onDragOver={(e) => {
+                                  e.preventDefault();
+                                  if (
+                                    draggedProdId &&
+                                    draggedProdId !== prod.id
+                                  ) {
+                                    setDragOverProdId(prod.id);
+                                  }
+                                }}
+                                onDragLeave={() => {
+                                  if (dragOverProdId === prod.id) {
+                                    setDragOverProdId(null);
+                                  }
+                                }}
+                                onDrop={(e) => {
+                                  e.preventDefault();
+                                  setDragOverProdId(null);
+                                  if (
+                                    !draggedProdId ||
+                                    draggedProdId === prod.id
+                                  ) {
+                                    setDraggedProdId(null);
+                                    return;
+                                  }
+                                  const ids = orderedLugarProds.map((p) => p.id);
+                                  const fromIdx = ids.indexOf(draggedProdId);
+                                  const toIdx = ids.indexOf(prod.id);
+                                  if (fromIdx >= 0 && toIdx >= 0) {
+                                    const [moved] = ids.splice(fromIdx, 1);
+                                    ids.splice(toIdx, 0, moved);
+                                    updateLugarOrdenProductos(l.id, ids);
+                                  }
+                                  setDraggedProdId(null);
+                                }}
+                                onDragEnd={() => {
+                                  setDraggedProdId(null);
+                                  setDragOverProdId(null);
+                                }}
+                                className={`flex items-center justify-between gap-2 rounded-xl border bg-surface px-3 py-2 transition-colors ${
+                                  canManage
+                                    ? "cursor-grab active:cursor-grabbing"
+                                    : ""
+                                } ${
+                                  isDragging
+                                    ? "border-brand/40 opacity-50"
+                                    : isDragOver
+                                      ? "border-2 border-brand bg-brand-soft/40"
+                                      : "border-border-subtle"
+                                }`}
+                              >
+                                <div className="flex min-w-0 items-center gap-2">
+                                  {canManage && (
+                                    <GripVertical
+                                      className="h-4 w-4 shrink-0 text-ink-muted"
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-brand-soft font-mono text-xs font-extrabold text-brand">
+                                    {pIdx + 1}
+                                  </span>
+                                  <span className="truncate text-xs font-semibold text-ink">
+                                    {prod.icono} {prod.nombre}
+                                  </span>
+                                  {cat && (
+                                    <span className="hidden truncate rounded-md bg-canvas px-1.5 py-0.5 text-[10px] text-ink-muted sm:inline">
+                                      {cat.nombre}
+                                    </span>
+                                  )}
+                                </div>
+                                {canManage && (
+                                  <div className="flex shrink-0 gap-1">
+                                    <button
+                                      type="button"
+                                      disabled={pIdx === 0}
+                                      onClick={() => moveLugarProd(pIdx, -1)}
+                                      aria-label={`Subir ${prod.nombre}`}
+                                      className="rounded-lg border border-border-subtle bg-canvas p-1 text-ink-muted disabled:opacity-30"
+                                    >
+                                      <ArrowUp className="h-3.5 w-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={
+                                        pIdx === orderedLugarProds.length - 1
+                                      }
+                                      onClick={() => moveLugarProd(pIdx, 1)}
+                                      aria-label={`Bajar ${prod.nombre}`}
+                                      className="rounded-lg border border-border-subtle bg-canvas p-1 text-ink-muted disabled:opacity-30"
+                                    >
+                                      <ArrowDown className="h-3.5 w-3.5" />
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
                             );
                           })}
                         </div>
@@ -1189,7 +1390,8 @@ export function CatalogPage() {
                         </div>
                       )}
                     </div>
-                  )}
+                  );
+                  })()}
                 </div>
               );
             })}

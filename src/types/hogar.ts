@@ -54,6 +54,7 @@ export interface LugarCompra {
   nombre: string;
   orden: number;
   activo: boolean;
+  modo_ruta?: "categorias" | "productos";
   orden_categorias?: string[];
   orden_productos?: string[];
 }

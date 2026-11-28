@@ -34,6 +34,7 @@ export function SharedListPage() {
       categoriaNombre: string;
       categoriaOrden?: number;
       lugarNombre?: string;
+      lugarModoRuta?: "categorias" | "productos";
       lugarOrdenCategorias?: string[];
       lugarOrdenProductos?: string[];
     }>;
@@ -189,6 +190,12 @@ export function SharedListPage() {
         const lugA = a.lugarNombre ?? "zzz";
         const lugB = b.lugarNombre ?? "zzz";
         if (lugA !== lugB) return lugA.localeCompare(lugB);
+      }
+      const modo = a.lugarModoRuta ?? "categorias";
+      if (modo === "productos" && b.lugarModoRuta === "productos") {
+        const prodDiff = getProdRank(a) - getProdRank(b);
+        if (prodDiff !== 0) return prodDiff;
+        return a.producto.nombre.localeCompare(b.producto.nombre);
       }
       const rankDiff = getRouteRank(a) - getRouteRank(b);
       if (rankDiff !== 0) return rankDiff;
