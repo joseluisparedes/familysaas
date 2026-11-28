@@ -1,8 +1,6 @@
 import {
   AlertTriangle,
-  ArrowRight,
   Check,
-  ExternalLink,
   Link2,
   Lock,
   MessageSquarePlus,
@@ -11,7 +9,7 @@ import {
   X,
 } from "lucide-react";
 import { useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { useHogar } from "@/context/HogarContext";
 import { findSimilarProducts } from "@/lib/duplicateCheck";
 
@@ -26,7 +24,6 @@ export function QueFaltaPage() {
     addProducto,
   } = useHogar();
 
-  const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const listaParam = searchParams.get("lista");
 
@@ -463,67 +460,6 @@ export function QueFaltaPage() {
                 className="tap-press min-h-12 w-full rounded-xl bg-brand font-bold text-white disabled:opacity-50"
               >
                 Guardar y marcar como falta
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-      {/* Barra de siguiente paso cuando ya hay productos seleccionados */}
-      {requestedCount > 0 && (
-        <div className="sticky bottom-16 z-20 rounded-2xl border border-brand/30 bg-surface/95 p-3.5 shadow-lg backdrop-blur-sm md:bottom-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <p className="font-display text-sm font-extrabold text-ink">
-                Lista lista con {requestedCount}{" "}
-                {requestedCount === 1 ? "producto" : "productos"}
-              </p>
-              <p className="text-xs text-ink-muted">
-                Envía el link a quien va a comprar o haz seguimiento en Listas.
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={async () => {
-                  const url = `${window.location.origin}${window.location.pathname}#/compartir/${activeCycle.share_token}`;
-                  try {
-                    await navigator.clipboard.writeText(url);
-                    setCopiedLink(true);
-                    setTimeout(() => setCopiedLink(false), 2000);
-                  } catch {
-                    window.prompt("Copia este link para el comprador:", url);
-                  }
-                }}
-                className="tap-press flex min-h-10 items-center gap-1.5 rounded-xl bg-brand px-4 text-xs font-bold text-white hover:bg-brand-hover"
-              >
-                {copiedLink ? (
-                  <>
-                    <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    ¡Link copiado!
-                  </>
-                ) : (
-                  <>
-                    <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    Copiar link comprador
-                  </>
-                )}
-              </button>
-              <a
-                href={`#/compartir/${activeCycle.share_token}`}
-                target="_blank"
-                rel="noreferrer"
-                className="tap-press flex min-h-10 items-center gap-1.5 rounded-xl border border-border-subtle bg-canvas px-3 text-xs font-bold text-ink hover:bg-surface-subtle"
-              >
-                <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                Probar link
-              </a>
-              <button
-                type="button"
-                onClick={() => navigate("/ciclos")}
-                className="tap-press flex min-h-10 items-center gap-1 rounded-xl border border-border-subtle bg-canvas px-3 text-xs font-bold text-ink hover:bg-surface-subtle"
-              >
-                Ver estatus
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
               </button>
             </div>
           </div>
