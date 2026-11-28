@@ -2,7 +2,9 @@ import {
   ArrowDown,
   ArrowUp,
   Check,
+  GripVertical,
   Layers,
+  ListOrdered,
   MapPin,
   Package,
   Pencil,
@@ -78,6 +80,12 @@ export function CatalogPage() {
   const [editingLugarId, setEditingLugarId] = useState<string | null>(null);
   const [editLugarDraft, setEditLugarDraft] = useState("");
   const [routeLugarId, setRouteLugarId] = useState<string | null>(null);
+  const [draggedCatId, setDraggedCatId] = useState<string | null>(null);
+  const [dragOverCatId, setDragOverCatId] = useState<string | null>(null);
+  const [tapSequenceLugarId, setTapSequenceLugarId] = useState<string | null>(
+    null,
+  );
+  const [tapSequenceIds, setTapSequenceIds] = useState<string[]>([]);
 
   // Tipos state
   const [newTipo, setNewTipo] = useState("");
@@ -774,48 +782,197 @@ export function CatalogPage() {
                   </div>
 
                   {isRouteOpen && (
-                    <div className="mt-3 space-y-2 border-t border-border-subtle pt-3">
-                      <p className="text-xs text-ink-muted">
-                        Define en qué orden recorres las categorías cuando vas a{" "}
-                        <strong className="text-ink">{l.nombre}</strong>:
-                      </p>
-                      <div className="grid gap-1.5 sm:grid-cols-2">
-                        {orderedCats.map((cat, idx) => (
-                          <div
-                            key={cat.id}
-                            className="flex items-center justify-between gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2"
-                          >
-                            <span className="truncate text-xs font-semibold text-ink">
-                              <span className="mr-1.5 font-mono text-brand">
-                                {idx + 1}.
-                              </span>
-                              {cat.icono} {cat.nombre}
-                            </span>
-                            {canManage && (
-                              <div className="flex shrink-0 gap-1">
+                    <div className="mt-3 space-y-3 border-t border-border-subtle pt-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs text-ink-muted">
+                          {tapSequenceLugarId === l.id
+                            ? `Toca las categorías en el orden en que caminas por ${l.nombre}:`
+                            : `Arrastra las categorías para ordenar tu recorrido en ${l.nombre}:`}
+                        </p>
+                        {canManage && (
+                          <div className="flex items-center gap-1.5">
+                            {tapSequenceLugarId === l.id ? (
+                              <>
                                 <button
                                   type="button"
-                                  disabled={idx === 0}
-                                  onClick={() => moveCatInLugar(idx, -1)}
-                                  aria-label={`Subir ${cat.nombre} en ${l.nombre}`}
-                                  className="rounded-lg border border-border-subtle bg-canvas p-1 text-ink-muted disabled:opacity-30"
+                                  disabled={tapSequenceIds.length === 0}
+                                  onClick={() => {
+                                    const remaining = orderedCats
+                                      .map((c) => c.id)
+                                      .filter(
+                                        (id) => !tapSequenceIds.includes(id),
+                                      );
+                                    updateLugarOrdenCategorias(l.id, [
+                                      ...tapSequenceIds,
+                                      ...remaining,
+                                    ]);
+                                    setTapSequenceLugarId(null);
+                                    setTapSequenceIds([]);
+                                  }}
+                                  className="tap-press inline-flex min-h-8 items-center gap-1 rounded-lg bg-brand px-3 text-xs font-bold text-white disabled:opacity-50"
                                 >
-                                  <ArrowUp className="h-3.5 w-3.5" />
+                                  <Check className="h-3.5 w-3.5" />
+                                  Aplicar orden ({tapSequenceIds.length}/
+                                  {orderedCats.length})
                                 </button>
                                 <button
                                   type="button"
-                                  disabled={idx === orderedCats.length - 1}
-                                  onClick={() => moveCatInLugar(idx, 1)}
-                                  aria-label={`Bajar ${cat.nombre} en ${l.nombre}`}
-                                  className="rounded-lg border border-border-subtle bg-canvas p-1 text-ink-muted disabled:opacity-30"
+                                  onClick={() => {
+                                    setTapSequenceLugarId(null);
+                                    setTapSequenceIds([]);
+                                  }}
+                                  className="tap-press min-h-8 rounded-lg border border-border-subtle bg-surface px-2.5 text-xs font-semibold text-ink-muted"
                                 >
-                                  <ArrowDown className="h-3.5 w-3.5" />
+                                  Cancelar
                                 </button>
-                              </div>
+                              </>
+                            ) : (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setTapSequenceLugarId(l.id);
+                                  setTapSequenceIds([]);
+                                }}
+                                className="tap-press inline-flex min-h-8 items-center gap-1.5 rounded-lg border border-brand/30 bg-brand-soft px-3 text-xs font-bold text-brand"
+                              >
+                                <ListOrdered className="h-3.5 w-3.5" />
+                                Tocar en orden (móvil)
+                              </button>
                             )}
                           </div>
-                        ))}
+                        )}
                       </div>
+
+                      {tapSequenceLugarId === l.id ? (
+                        <div className="flex flex-wrap gap-2">
+                          {orderedCats.map((cat) => {
+                            const seqIdx = tapSequenceIds.indexOf(cat.id);
+                            const picked = seqIdx >= 0;
+                            return (
+                              <button
+                                key={cat.id}
+                                type="button"
+                                onClick={() => {
+                                  setTapSequenceIds((prev) =>
+                                    prev.includes(cat.id)
+                                      ? prev.filter((id) => id !== cat.id)
+                                      : [...prev, cat.id],
+                                  );
+                                }}
+                                className={`tap-press flex min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-bold ${
+                                  picked
+                                    ? "border-brand bg-brand text-white"
+                                    : "border-border-subtle bg-surface text-ink hover:border-brand/40"
+                                }`}
+                              >
+                                {picked && (
+                                  <span className="flex h-5 w-5 items-center justify-center rounded-full bg-white text-[11px] font-extrabold text-brand">
+                                    {seqIdx + 1}
+                                  </span>
+                                )}
+                                <span>
+                                  {cat.icono} {cat.nombre}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="space-y-1.5">
+                          {orderedCats.map((cat, idx) => {
+                            const isDragging = draggedCatId === cat.id;
+                            const isDragOver = dragOverCatId === cat.id;
+                            return (
+                              <div
+                                key={cat.id}
+                                draggable={canManage}
+                                onDragStart={(e) => {
+                                  setDraggedCatId(cat.id);
+                                  e.dataTransfer.effectAllowed = "move";
+                                }}
+                                onDragOver={(e) => {
+                                  e.preventDefault();
+                                  if (draggedCatId && draggedCatId !== cat.id) {
+                                    setDragOverCatId(cat.id);
+                                  }
+                                }}
+                                onDragLeave={() => {
+                                  if (dragOverCatId === cat.id) {
+                                    setDragOverCatId(null);
+                                  }
+                                }}
+                                onDrop={(e) => {
+                                  e.preventDefault();
+                                  setDragOverCatId(null);
+                                  if (!draggedCatId || draggedCatId === cat.id) {
+                                    setDraggedCatId(null);
+                                    return;
+                                  }
+                                  const ids = orderedCats.map((c) => c.id);
+                                  const fromIdx = ids.indexOf(draggedCatId);
+                                  const toIdx = ids.indexOf(cat.id);
+                                  if (fromIdx >= 0 && toIdx >= 0) {
+                                    const [moved] = ids.splice(fromIdx, 1);
+                                    ids.splice(toIdx, 0, moved);
+                                    updateLugarOrdenCategorias(l.id, ids);
+                                  }
+                                  setDraggedCatId(null);
+                                }}
+                                onDragEnd={() => {
+                                  setDraggedCatId(null);
+                                  setDragOverCatId(null);
+                                }}
+                                className={`flex items-center justify-between gap-2 rounded-xl border bg-surface px-3 py-2 transition-colors ${
+                                  canManage ? "cursor-grab active:cursor-grabbing" : ""
+                                } ${
+                                  isDragging
+                                    ? "border-brand/40 opacity-50"
+                                    : isDragOver
+                                      ? "border-2 border-brand bg-brand-soft/40"
+                                      : "border-border-subtle"
+                                }`}
+                              >
+                                <div className="flex min-w-0 items-center gap-2">
+                                  {canManage && (
+                                    <GripVertical
+                                      className="h-4 w-4 shrink-0 text-ink-muted"
+                                      aria-hidden="true"
+                                    />
+                                  )}
+                                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-brand-soft font-mono text-xs font-extrabold text-brand">
+                                    {idx + 1}
+                                  </span>
+                                  <span className="truncate text-xs font-semibold text-ink">
+                                    {cat.icono} {cat.nombre}
+                                  </span>
+                                </div>
+                                {canManage && (
+                                  <div className="flex shrink-0 gap-1">
+                                    <button
+                                      type="button"
+                                      disabled={idx === 0}
+                                      onClick={() => moveCatInLugar(idx, -1)}
+                                      aria-label={`Subir ${cat.nombre} en ${l.nombre}`}
+                                      className="rounded-lg border border-border-subtle bg-canvas p-1 text-ink-muted disabled:opacity-30"
+                                    >
+                                      <ArrowUp className="h-3.5 w-3.5" />
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={idx === orderedCats.length - 1}
+                                      onClick={() => moveCatInLugar(idx, 1)}
+                                      aria-label={`Bajar ${cat.nombre} en ${l.nombre}`}
+                                      className="rounded-lg border border-border-subtle bg-canvas p-1 text-ink-muted disabled:opacity-30"
+                                    >
+                                      <ArrowDown className="h-3.5 w-3.5" />
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
                     </div>
                   )}
                 </div>
