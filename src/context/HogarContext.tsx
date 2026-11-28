@@ -142,6 +142,7 @@ interface HogarContextValue {
   createCiclo: (input: {
     nombre: string;
     tipo: string;
+    lugarId?: string;
     fechaEstimada?: string;
     notas?: string;
     copyFromCicloId?: string;
@@ -1677,6 +1678,7 @@ export function HogarProvider({ children }: { children: ReactNode }) {
   const createCiclo = (input: {
     nombre: string;
     tipo: string;
+    lugarId?: string;
     fechaEstimada?: string;
     notas?: string;
     copyFromCicloId?: string;
@@ -1695,6 +1697,7 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       tipo: input.tipo,
       estado: "abierto",
       share_token: shareToken,
+      lugar_id: input.lugarId || undefined,
       fecha_estimada: input.fechaEstimada,
       notas: input.notas,
       created_at: new Date().toISOString(),
@@ -1727,6 +1730,7 @@ export function HogarProvider({ children }: { children: ReactNode }) {
         p_share_token: shareToken,
         p_copy_from_ciclo_id: input.copyFromCicloId ?? null,
         p_solicitado_por: session.usuario?.id ?? null,
+        p_lugar_id: input.lugarId || null,
       },
       "household",
       currentHogarId,
@@ -1905,7 +1909,7 @@ export function HogarProvider({ children }: { children: ReactNode }) {
         if (!producto) return null;
         const cat = categorias.find((c) => c.id === producto.categoria_id);
         const lug = lugares.find(
-          (l) => l.id === (item.lugar_id ?? producto.lugar_id),
+          (l) => l.id === (ciclo.lugar_id ?? item.lugar_id ?? producto.lugar_id),
         );
         return {
           item,

@@ -28,6 +28,7 @@ export function CyclesPage() {
     ciclos,
     itemsCiclo,
     productos,
+    lugares,
     tiposLista,
     addTipoLista,
     createCiclo,
@@ -39,6 +40,7 @@ export function CyclesPage() {
 
   const [nombre, setNombre] = useState("");
   const [tipo, setTipo] = useState(tiposLista[0] ?? "Mercado / Despensa");
+  const [lugarId, setLugarId] = useState("");
   const [showAddTipo, setShowAddTipo] = useState(false);
   const [newTipoInput, setNewTipoInput] = useState("");
   const [copyFrom, setCopyFrom] = useState("");
@@ -93,9 +95,9 @@ export function CyclesPage() {
               value={nombre}
               onChange={(e) => setNombre(e.target.value)}
               placeholder="ej. Mercado quincena / Expendedora"
-              className="min-h-11 min-w-0 w-full rounded-xl border border-border-subtle bg-canvas px-3 text-sm sm:col-span-5"
+              className="min-h-11 min-w-0 w-full rounded-xl border border-border-subtle bg-canvas px-3 text-sm sm:col-span-4"
             />
-            <div className="flex min-w-0 gap-1.5 sm:col-span-4">
+            <div className="flex min-w-0 gap-1.5 sm:col-span-3">
               <select
                 aria-label="Tipo de lista"
                 value={tipo}
@@ -118,10 +120,23 @@ export function CyclesPage() {
               </button>
             </div>
             <select
+              aria-label="Lugar de compra"
+              value={lugarId}
+              onChange={(e) => setLugarId(e.target.value)}
+              className="min-h-11 min-w-0 w-full truncate rounded-xl border border-border-subtle bg-canvas px-3 text-sm sm:col-span-3"
+            >
+              <option value="">Lugar (opcional)</option>
+              {lugares.map((l) => (
+                <option key={l.id} value={l.id}>
+                  📍 {l.nombre}
+                </option>
+              ))}
+            </select>
+            <select
               aria-label="Repetir productos de una lista anterior"
               value={copyFrom}
               onChange={(e) => setCopyFrom(e.target.value)}
-              className="min-h-11 min-w-0 w-full truncate rounded-xl border border-border-subtle bg-canvas px-3 text-sm sm:col-span-3"
+              className="min-h-11 min-w-0 w-full truncate rounded-xl border border-border-subtle bg-canvas px-3 text-sm sm:col-span-2"
             >
               <option value="">Empezar vacía</option>
               {ciclos.map((c) => (
@@ -164,9 +179,11 @@ export function CyclesPage() {
                 const created = createCiclo({
                   nombre,
                   tipo,
+                  lugarId: lugarId || undefined,
                   copyFromCicloId: copyFrom || undefined,
                 });
                 setNombre("");
+                setLugarId("");
                 setCopyFrom("");
                 navigate(`/que-falta?lista=${created.id}`);
               }}
@@ -202,6 +219,7 @@ export function CyclesPage() {
                 : 0;
             const allDone = total > 0 && pendientes === 0;
 
+            const listLugar = lugares.find((l) => l.id === c.lugar_id);
             return (
               <article
                 key={c.id}
@@ -212,6 +230,7 @@ export function CyclesPage() {
                     <div>
                       <span className="text-[11px] font-bold uppercase tracking-wide text-ink-muted">
                         {TIPO_LABELS[c.tipo] ?? c.tipo}
+                        {listLugar ? ` · 📍 ${listLugar.nombre}` : ""}
                       </span>
                       <h3 className="font-display text-lg font-extrabold text-ink">
                         {c.nombre}

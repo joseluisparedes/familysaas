@@ -66,6 +66,7 @@ export interface Ciclo {
   tipo: string;
   estado: EstadoCiclo;
   share_token: string;
+  lugar_id?: string;
   fecha_estimada?: string;
   notas?: string;
   fecha_cierre?: string;

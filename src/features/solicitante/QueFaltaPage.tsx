@@ -18,6 +18,7 @@ export function QueFaltaPage() {
     ciclos,
     categorias,
     productos,
+    lugares,
     itemsCiclo,
     toggleItemFalta,
     updateItemNote,
@@ -63,9 +64,25 @@ export function QueFaltaPage() {
     [newName, productos],
   );
 
+  const activeLugar = lugares.find((l) => l.id === activeCycle?.lugar_id);
+
   const filteredByCategory = useMemo(() => {
     const q = search.trim().toLowerCase();
-    return categorias
+    const customCatOrder = activeLugar?.orden_categorias ?? [];
+    const customProdOrder = activeLugar?.orden_productos ?? [];
+
+    const orderedCats = [...categorias].sort((a, b) => {
+      if (customCatOrder.length > 0) {
+        const idxA = customCatOrder.indexOf(a.id);
+        const idxB = customCatOrder.indexOf(b.id);
+        const rankA = idxA >= 0 ? idxA : 1000 + a.orden;
+        const rankB = idxB >= 0 ? idxB : 1000 + b.orden;
+        return rankA - rankB;
+      }
+      return a.orden - b.orden;
+    });
+
+    return orderedCats
       .map((cat) => {
         const prods = productos
           .filter(
@@ -73,11 +90,22 @@ export function QueFaltaPage() {
               p.categoria_id === cat.id &&
               (!q || p.nombre.toLowerCase().includes(q)),
           )
-          .sort((a, b) => b.uso_count - a.uso_count);
+          .sort((a, b) => {
+            if (customProdOrder.length > 0) {
+              const idxA = customProdOrder.indexOf(a.id);
+              const idxB = customProdOrder.indexOf(b.id);
+              if (idxA >= 0 || idxB >= 0) {
+                return (
+                  (idxA >= 0 ? idxA : 10000) - (idxB >= 0 ? idxB : 10000)
+                );
+              }
+            }
+            return b.uso_count - a.uso_count;
+          });
         return { cat, prods };
       })
       .filter((group) => group.prods.length > 0);
-  }, [categorias, productos, search]);
+  }, [categorias, productos, search, activeLugar]);
 
   if (!activeCycle) {
     return (
@@ -99,7 +127,7 @@ export function QueFaltaPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <p className="text-xs font-bold uppercase tracking-wide text-ink-muted">
-              ¿Qué falta?
+              ¿Qué falta?{activeLugar ? ` · 📍 ${activeLugar.nombre}` : ""}
             </p>
             {openCycles.length === 1 ? (
               <h1 className="font-display text-xl font-extrabold text-ink">
