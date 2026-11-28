@@ -2,6 +2,7 @@
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- 1. Desacoplar FK estricta de auth.users en usuarios y platform_admins para gestión multi-hogar desde SaaS
+ALTER TABLE hogar.items_ciclo ADD COLUMN IF NOT EXISTS es_nuevo_en_ruta boolean NOT NULL DEFAULT false;
 ALTER TABLE hogar.usuarios DROP CONSTRAINT IF EXISTS usuarios_id_fkey;
 ALTER TABLE hogar.usuarios ALTER COLUMN id SET DEFAULT gen_random_uuid();
 ALTER TABLE hogar.usuarios ADD COLUMN IF NOT EXISTS clave_hash text NOT NULL DEFAULT crypt('demo1234', gen_salt('bf'));
