@@ -32,7 +32,9 @@ export function SharedListPage() {
       item: ItemCiclo;
       producto: Producto;
       categoriaNombre: string;
+      categoriaOrden?: number;
       lugarNombre?: string;
+      lugarOrdenCategorias?: string[];
     }>;
   } | null>(null);
   const [loadingRemote, setLoadingRemote] = useState(false);
@@ -155,12 +157,34 @@ export function SharedListPage() {
     return Array.from(set);
   }, [shared]);
 
-  const visibleItems = items.filter(({ item, lugarNombre }) => {
-    if (onlyPending && item.estado !== "pendiente_de_comprar") return false;
-    if (lugarFilter !== "all" && (lugarNombre ?? "Sin lugar") !== lugarFilter)
-      return false;
-    return true;
-  });
+  const visibleItems = useMemo(() => {
+    const filtered = items.filter(({ item, lugarNombre }) => {
+      if (onlyPending && item.estado !== "pendiente_de_comprar") return false;
+      if (lugarFilter !== "all" && (lugarNombre ?? "Sin lugar") !== lugarFilter)
+        return false;
+      return true;
+    });
+
+    const getRouteRank = (entry: (typeof filtered)[number]) => {
+      const customOrder = entry.lugarOrdenCategorias ?? [];
+      if (customOrder.length > 0) {
+        const idx = customOrder.indexOf(entry.producto.categoria_id);
+        if (idx >= 0) return idx;
+      }
+      return 1000 + (entry.categoriaOrden ?? 999);
+    };
+
+    return [...filtered].sort((a, b) => {
+      if (lugarFilter === "all") {
+        const lugA = a.lugarNombre ?? "zzz";
+        const lugB = b.lugarNombre ?? "zzz";
+        if (lugA !== lugB) return lugA.localeCompare(lugB);
+      }
+      const rankDiff = getRouteRank(a) - getRouteRank(b);
+      if (rankDiff !== 0) return rankDiff;
+      return a.producto.nombre.localeCompare(b.producto.nombre);
+    });
+  }, [items, onlyPending, lugarFilter]);
 
   const applyRemoteOrLocalMark = (
     itemId: string,

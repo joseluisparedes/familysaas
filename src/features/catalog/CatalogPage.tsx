@@ -7,6 +7,7 @@ import {
   Package,
   Pencil,
   Plus,
+  Route,
   Search,
   Tag,
   Trash2,
@@ -34,6 +35,7 @@ export function CatalogPage() {
     reorderCategoria,
     addLugar,
     updateLugar,
+    updateLugarOrdenCategorias,
     removeLugar,
     addTipoLista,
     updateTipoLista,
@@ -75,6 +77,7 @@ export function CatalogPage() {
   const [newLugar, setNewLugar] = useState("");
   const [editingLugarId, setEditingLugarId] = useState<string | null>(null);
   const [editLugarDraft, setEditLugarDraft] = useState("");
+  const [routeLugarId, setRouteLugarId] = useState<string | null>(null);
 
   // Tipos state
   const [newTipo, setNewTipo] = useState("");
@@ -656,9 +659,33 @@ export function CatalogPage() {
             </div>
           )}
 
-          <div className="grid gap-2 sm:grid-cols-2 md:grid-cols-3">
+          <div className="space-y-3">
             {lugares.map((l) => {
               const isEditing = editingLugarId === l.id;
+              const isRouteOpen = routeLugarId === l.id;
+
+              const orderedCats = (() => {
+                const custom = l.orden_categorias ?? [];
+                const byId = new Map(categorias.map((c) => [c.id, c]));
+                const result = custom
+                  .map((id) => byId.get(id))
+                  .filter((c): c is NonNullable<typeof c> => Boolean(c));
+                const seen = new Set(result.map((c) => c.id));
+                for (const c of categorias) {
+                  if (!seen.has(c.id)) result.push(c);
+                }
+                return result;
+              })();
+
+              const moveCatInLugar = (catIndex: number, dir: -1 | 1) => {
+                const targetIdx = catIndex + dir;
+                if (targetIdx < 0 || targetIdx >= orderedCats.length) return;
+                const nextIds = orderedCats.map((c) => c.id);
+                const tmp = nextIds[catIndex];
+                nextIds[catIndex] = nextIds[targetIdx];
+                nextIds[targetIdx] = tmp;
+                updateLugarOrdenCategorias(l.id, nextIds);
+              };
 
               if (isEditing) {
                 return (
@@ -699,30 +726,96 @@ export function CatalogPage() {
               return (
                 <div
                   key={l.id}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-border-subtle bg-canvas px-3.5 py-2.5 text-sm font-semibold text-ink"
+                  className="rounded-xl border border-border-subtle bg-canvas p-3"
                 >
-                  <span className="truncate">{l.nombre}</span>
-                  {canManage && (
-                    <div className="flex shrink-0 items-center gap-1">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="truncate text-sm font-bold text-ink">
+                      📍 {l.nombre}
+                    </span>
+                    <div className="flex shrink-0 items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={() => {
-                          setEditingLugarId(l.id);
-                          setEditLugarDraft(l.nombre);
-                        }}
-                        aria-label={`Editar lugar ${l.nombre}`}
-                        className="rounded-lg p-1 text-ink-muted hover:bg-brand-soft hover:text-brand"
+                        onClick={() =>
+                          setRouteLugarId(isRouteOpen ? null : l.id)
+                        }
+                        className={`tap-press inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-bold ${
+                          isRouteOpen
+                            ? "bg-brand text-white"
+                            : "border border-border-subtle bg-surface text-ink hover:bg-surface-subtle"
+                        }`}
                       >
-                        <Pencil className="h-4 w-4" />
+                        <Route className="h-3.5 w-3.5" aria-hidden="true" />
+                        Orden de recorrido
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => removeLugar(l.id)}
-                        aria-label={`Eliminar lugar ${l.nombre}`}
-                        className="rounded-lg p-1 text-ink-muted hover:bg-no-encontrado-soft hover:text-no-encontrado"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
+                      {canManage && (
+                        <>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingLugarId(l.id);
+                              setEditLugarDraft(l.nombre);
+                            }}
+                            aria-label={`Editar lugar ${l.nombre}`}
+                            className="rounded-lg p-1.5 text-ink-muted hover:bg-brand-soft hover:text-brand"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeLugar(l.id)}
+                            aria-label={`Eliminar lugar ${l.nombre}`}
+                            className="rounded-lg p-1.5 text-ink-muted hover:bg-no-encontrado-soft hover:text-no-encontrado"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </>
+                      )}
+                    </div>
+                  </div>
+
+                  {isRouteOpen && (
+                    <div className="mt-3 space-y-2 border-t border-border-subtle pt-3">
+                      <p className="text-xs text-ink-muted">
+                        Define en qué orden recorres las categorías cuando vas a{" "}
+                        <strong className="text-ink">{l.nombre}</strong>:
+                      </p>
+                      <div className="grid gap-1.5 sm:grid-cols-2">
+                        {orderedCats.map((cat, idx) => (
+                          <div
+                            key={cat.id}
+                            className="flex items-center justify-between gap-2 rounded-xl border border-border-subtle bg-surface px-3 py-2"
+                          >
+                            <span className="truncate text-xs font-semibold text-ink">
+                              <span className="mr-1.5 font-mono text-brand">
+                                {idx + 1}.
+                              </span>
+                              {cat.icono} {cat.nombre}
+                            </span>
+                            {canManage && (
+                              <div className="flex shrink-0 gap-1">
+                                <button
+                                  type="button"
+                                  disabled={idx === 0}
+                                  onClick={() => moveCatInLugar(idx, -1)}
+                                  aria-label={`Subir ${cat.nombre} en ${l.nombre}`}
+                                  className="rounded-lg border border-border-subtle bg-canvas p-1 text-ink-muted disabled:opacity-30"
+                                >
+                                  <ArrowUp className="h-3.5 w-3.5" />
+                                </button>
+                                <button
+                                  type="button"
+                                  disabled={idx === orderedCats.length - 1}
+                                  onClick={() => moveCatInLugar(idx, 1)}
+                                  aria-label={`Bajar ${cat.nombre} en ${l.nombre}`}
+                                  className="rounded-lg border border-border-subtle bg-canvas p-1 text-ink-muted disabled:opacity-30"
+                                >
+                                  <ArrowDown className="h-3.5 w-3.5" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>
