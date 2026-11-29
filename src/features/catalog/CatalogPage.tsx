@@ -97,6 +97,25 @@ export function CatalogPage() {
   const [routeSearch, setRouteSearch] = useState("");
   const [routeCatFilter, setRouteCatFilter] = useState("all");
   const [routeOnlyAssigned, setRouteOnlyAssigned] = useState(false);
+  const [editingPosKey, setEditingPosKey] = useState<string | null>(null);
+  const [editingPosValue, setEditingPosValue] = useState("");
+
+  const commitPositionMove = (
+    ids: string[],
+    fromIdx: number,
+    rawPos: string,
+    onSave: (nextIds: string[]) => void,
+  ) => {
+    setEditingPosKey(null);
+    const parsed = Number.parseInt(rawPos, 10);
+    if (Number.isNaN(parsed) || ids.length === 0) return;
+    const clampedTargetIdx = Math.max(0, Math.min(ids.length - 1, parsed - 1));
+    if (clampedTargetIdx === fromIdx) return;
+    const next = [...ids];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(clampedTargetIdx, 0, moved);
+    onSave(next);
+  };
 
   // Tipos state
   const [newTipo, setNewTipo] = useState("");
@@ -1211,9 +1230,68 @@ export function CatalogPage() {
                                       aria-hidden="true"
                                     />
                                   )}
-                                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-brand-soft font-mono text-xs font-extrabold text-brand">
-                                    {pIdx + 1}
-                                  </span>
+                                  {canManage &&
+                                  editingPosKey === `prod:${l.id}:${prod.id}` ? (
+                                    <input
+                                      type="number"
+                                      min={1}
+                                      max={orderedLugarProds.length}
+                                      autoFocus
+                                      value={editingPosValue}
+                                      onChange={(e) =>
+                                        setEditingPosValue(e.target.value)
+                                      }
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter") {
+                                          e.preventDefault();
+                                          commitPositionMove(
+                                            orderedLugarProds.map((p) => p.id),
+                                            pIdx,
+                                            editingPosValue,
+                                            (nextIds) =>
+                                              updateLugarOrdenProductos(
+                                                l.id,
+                                                nextIds,
+                                              ),
+                                          );
+                                        } else if (e.key === "Escape") {
+                                          setEditingPosKey(null);
+                                        }
+                                      }}
+                                      onBlur={() =>
+                                        commitPositionMove(
+                                          orderedLugarProds.map((p) => p.id),
+                                          pIdx,
+                                          editingPosValue,
+                                          (nextIds) =>
+                                            updateLugarOrdenProductos(
+                                              l.id,
+                                              nextIds,
+                                            ),
+                                        )
+                                      }
+                                      aria-label={`Nueva posición para ${prod.nombre}`}
+                                      className="h-7 w-14 shrink-0 rounded-lg border-2 border-brand bg-surface px-1.5 text-center font-mono text-xs font-extrabold text-ink focus:outline-none"
+                                    />
+                                  ) : canManage ? (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingPosKey(
+                                          `prod:${l.id}:${prod.id}`,
+                                        );
+                                        setEditingPosValue(String(pIdx + 1));
+                                      }}
+                                      title="Clic para cambiar posición (ej. mover al 25)"
+                                      className="flex h-6 min-w-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft px-1.5 font-mono text-xs font-extrabold text-brand hover:bg-brand hover:text-white"
+                                    >
+                                      {pIdx + 1}
+                                    </button>
+                                  ) : (
+                                    <span className="flex h-6 min-w-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft px-1.5 font-mono text-xs font-extrabold text-brand">
+                                      {pIdx + 1}
+                                    </span>
+                                  )}
                                   <span className="truncate text-xs font-semibold text-ink">
                                     {prod.icono} {prod.nombre}
                                   </span>
@@ -1382,9 +1460,68 @@ export function CatalogPage() {
                                         aria-hidden="true"
                                       />
                                     )}
-                                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-brand-soft font-mono text-xs font-extrabold text-brand">
-                                      {idx + 1}
-                                    </span>
+                                    {canManage &&
+                                    editingPosKey === `cat:${l.id}:${cat.id}` ? (
+                                      <input
+                                        type="number"
+                                        min={1}
+                                        max={orderedCats.length}
+                                        autoFocus
+                                        value={editingPosValue}
+                                        onChange={(e) =>
+                                          setEditingPosValue(e.target.value)
+                                        }
+                                        onKeyDown={(e) => {
+                                          if (e.key === "Enter") {
+                                            e.preventDefault();
+                                            commitPositionMove(
+                                              orderedCats.map((c) => c.id),
+                                              idx,
+                                              editingPosValue,
+                                              (nextIds) =>
+                                                updateLugarOrdenCategorias(
+                                                  l.id,
+                                                  nextIds,
+                                                ),
+                                            );
+                                          } else if (e.key === "Escape") {
+                                            setEditingPosKey(null);
+                                          }
+                                        }}
+                                        onBlur={() =>
+                                          commitPositionMove(
+                                            orderedCats.map((c) => c.id),
+                                            idx,
+                                            editingPosValue,
+                                            (nextIds) =>
+                                              updateLugarOrdenCategorias(
+                                                l.id,
+                                                nextIds,
+                                              ),
+                                          )
+                                        }
+                                        aria-label={`Nueva posición para ${cat.nombre}`}
+                                        className="h-7 w-14 shrink-0 rounded-lg border-2 border-brand bg-surface px-1.5 text-center font-mono text-xs font-extrabold text-ink focus:outline-none"
+                                      />
+                                    ) : canManage ? (
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setEditingPosKey(
+                                            `cat:${l.id}:${cat.id}`,
+                                          );
+                                          setEditingPosValue(String(idx + 1));
+                                        }}
+                                        title="Clic para cambiar posición"
+                                        className="flex h-6 min-w-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft px-1.5 font-mono text-xs font-extrabold text-brand hover:bg-brand hover:text-white"
+                                      >
+                                        {idx + 1}
+                                      </button>
+                                    ) : (
+                                      <span className="flex h-6 min-w-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft px-1.5 font-mono text-xs font-extrabold text-brand">
+                                        {idx + 1}
+                                      </span>
+                                    )}
                                     <span className="truncate text-xs font-semibold text-ink">
                                       {cat.icono} {cat.nombre}
                                     </span>
