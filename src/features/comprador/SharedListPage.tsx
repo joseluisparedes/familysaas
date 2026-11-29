@@ -311,122 +311,114 @@ export function SharedListPage() {
 
   return (
     <div className="min-h-screen bg-canvas pb-10 text-ink">
-      {/* Cabecera compacta sin menú SaaS */}
-      <header className="sticky top-0 z-20 border-b border-border-subtle bg-surface/95 px-3 py-2 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">
-          <div className="flex min-w-0 items-center gap-2">
+      {/* Cabecera ultra-compacta con barra de avance integrada */}
+      <header className="sticky top-0 z-20 border-b border-border-subtle bg-surface/95 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-3 py-2">
+          <div className="flex min-w-0 items-center gap-1.5">
             <ShoppingBag className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
             <h1 className="truncate font-display text-base font-extrabold text-ink">
               {ciclo.nombre}
             </h1>
-            <span className="hidden truncate text-xs text-ink-muted sm:inline">
-              · {hogarNombre}
+          </div>
+          <div className="flex shrink-0 items-center gap-2 text-[11px] font-bold">
+            <span className="text-comprado">{summary.comprados}✓</span>
+            {summary.noDisponibles > 0 && (
+              <span className="text-no-encontrado">{summary.noDisponibles}✕</span>
+            )}
+            <span className="rounded-lg bg-brand-soft px-2 py-0.5 font-display text-xs font-extrabold text-brand tabular-nums-pen">
+              {summary.comprados}/{summary.total}
             </span>
           </div>
-          <span className="shrink-0 rounded-lg bg-brand-soft px-2.5 py-1 font-display text-xs font-extrabold text-brand tabular-nums-pen">
-            {summary.comprados}/{summary.total}
-          </span>
+        </div>
+        <div className="h-1 w-full bg-surface-subtle">
+          <div
+            className="h-full bg-comprado transition-[width] duration-200"
+            style={{ width: `${progressPct}%` }}
+          />
         </div>
       </header>
 
       <main className="mx-auto max-w-2xl space-y-2.5 px-3 pt-2.5">
         {isClosed && (
-          <div className="flex items-center gap-2 rounded-xl border border-border-subtle bg-surface-subtle p-3 text-xs font-semibold text-ink-muted">
+          <div className="flex items-center gap-2 rounded-xl border border-border-subtle bg-surface-subtle p-2.5 text-xs font-semibold text-ink-muted">
             <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
             Esta lista ya fue cerrada. Solo puedes ver el resumen final.
           </div>
         )}
 
-        {/* Resumen y filtros compactos */}
-        <section className="rounded-2xl border border-border-subtle bg-surface p-2.5 shadow-xs">
-          <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
-            <span className="text-comprado">
-              {summary.comprados} comprados
-            </span>
-            <span className="text-no-encontrado">
-              {summary.noDisponibles} no hay
-            </span>
-            <span className="text-falta">
-              {summary.pendientes} faltan
-            </span>
-          </div>
-          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-subtle">
-            <div
-              className="h-full rounded-full bg-comprado transition-[width] duration-200"
-              style={{ width: `${progressPct}%` }}
-            />
-          </div>
-          {ciclo.notas && (
-            <p className="mt-2 rounded-lg bg-canvas px-2.5 py-1.5 text-xs text-ink-muted">
-              <span className="font-bold text-ink">Nota:</span>{" "}
-              {ciclo.notas}
-            </p>
-          )}
-          <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 border-t border-border-subtle pt-2">
-            <div className="flex flex-wrap items-center gap-1.5">
-              <button
-                type="button"
-                onClick={() => setOnlyPending((prev) => !prev)}
-                className={`tap-press min-h-8 rounded-lg px-2.5 text-xs font-bold ${
-                  onlyPending
-                    ? "bg-brand text-white"
-                    : "border border-border-subtle bg-canvas text-ink-muted"
-                }`}
-              >
-                {onlyPending ? "Solo faltantes" : "Ver faltantes"}
-              </button>
+        {ciclo.notas && (
+          <p className="rounded-xl border border-border-subtle bg-surface px-3 py-1.5 text-xs text-ink-muted">
+            <span className="font-bold text-ink">Nota:</span> {ciclo.notas}
+          </p>
+        )}
 
-              {availableLugares.length > 0 && (
-                <select
-                  aria-label="Filtrar por lugar de compra"
-                  value={lugarFilter}
-                  onChange={(e) => setLugarFilter(e.target.value)}
-                  className="min-h-8 rounded-lg border border-border-subtle bg-canvas px-2 text-xs font-bold text-ink"
-                >
-                  <option value="all">Todos</option>
-                  {availableLugares.map((lug) => (
-                    <option key={lug} value={lug}>
-                      📍 {lug}
-                    </option>
-                  ))}
-                </select>
-              )}
+        {/* Barra de filtros en 1 sola fila */}
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setOnlyPending((prev) => !prev)}
+              className={`tap-press min-h-8 rounded-lg px-2.5 text-xs font-bold ${
+                onlyPending
+                  ? "bg-brand text-white"
+                  : "border border-border-subtle bg-surface text-ink-muted"
+              }`}
+            >
+              {onlyPending ? `Faltantes (${summary.pendientes})` : `Faltan ${summary.pendientes}`}
+            </button>
 
-              <div
-                role="group"
-                aria-label="Modo de visualización"
-                className="inline-flex rounded-xl border border-border-subtle bg-canvas p-0.5"
+            {availableLugares.length > 1 && (
+              <select
+                aria-label="Filtrar por lugar de compra"
+                value={lugarFilter}
+                onChange={(e) => setLugarFilter(e.target.value)}
+                className="min-h-8 max-w-[140px] truncate rounded-lg border border-border-subtle bg-surface px-2 text-xs font-bold text-ink"
               >
-                <button
-                  type="button"
-                  onClick={() => setViewMode("list")}
-                  aria-pressed={viewMode === "list"}
-                  className={`tap-press flex min-h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-bold ${
-                    viewMode === "list"
-                      ? "bg-surface text-ink shadow-xs"
-                      : "text-ink-muted"
-                  }`}
-                >
-                  <List className="h-3.5 w-3.5" aria-hidden="true" />
-                  Lista
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setViewMode("cards")}
-                  aria-pressed={viewMode === "cards"}
-                  className={`tap-press flex min-h-8 items-center gap-1 rounded-lg px-2.5 text-xs font-bold ${
-                    viewMode === "cards"
-                      ? "bg-surface text-ink shadow-xs"
-                      : "text-ink-muted"
-                  }`}
-                >
-                  <LayoutGrid className="h-3.5 w-3.5" aria-hidden="true" />
-                  Cards
-                </button>
-              </div>
-            </div>
+                <option value="all">Todos</option>
+                {availableLugares.map((lug) => (
+                  <option key={lug} value={lug}>
+                    📍 {lug}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
-        </section>
+
+          <div
+            role="group"
+            aria-label="Modo de visualización"
+            className="inline-flex shrink-0 rounded-lg border border-border-subtle bg-surface p-0.5"
+          >
+            <button
+              type="button"
+              onClick={() => setViewMode("list")}
+              aria-pressed={viewMode === "list"}
+              aria-label="Vista lista"
+              title="Vista lista"
+              className={`tap-press flex h-7 w-8 items-center justify-center rounded-md ${
+                viewMode === "list"
+                  ? "bg-brand-soft text-brand"
+                  : "text-ink-muted"
+              }`}
+            >
+              <List className="h-4 w-4" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("cards")}
+              aria-pressed={viewMode === "cards"}
+              aria-label="Vista tarjetas"
+              title="Vista tarjetas"
+              className={`tap-press flex h-7 w-8 items-center justify-center rounded-md ${
+                viewMode === "cards"
+                  ? "bg-brand-soft text-brand"
+                  : "text-ink-muted"
+              }`}
+            >
+              <LayoutGrid className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
 
         {/* Lista de productos para marcar con 1 toque */}
         {visibleItems.length === 0 ? (
