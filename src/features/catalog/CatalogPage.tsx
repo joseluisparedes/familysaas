@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useHogar } from "@/context/HogarContext";
+import { findDuplicateByName } from "@/lib/duplicateCheck";
 
 type CatalogTab = "productos" | "categorias" | "lugares" | "tipos";
 
@@ -101,6 +102,15 @@ export function CatalogPage() {
   const [newTipo, setNewTipo] = useState("");
   const [editingTipo, setEditingTipo] = useState<string | null>(null);
   const [editTipoDraft, setEditTipoDraft] = useState("");
+
+  const duplicateNewProd = useMemo(
+    () => findDuplicateByName(newProdName, productos),
+    [newProdName, productos],
+  );
+  const duplicateNewCat = useMemo(
+    () => findDuplicateByName(newCatName, categorias),
+    [newCatName, categorias],
+  );
 
   const filteredProducts = useMemo(() => {
     const q = searchProd.trim().toLowerCase();
@@ -276,8 +286,15 @@ export function CatalogPage() {
                 </select>
                 <button
                   type="button"
-                  disabled={!newProdName.trim()}
+                  disabled={!newProdName.trim() || Boolean(duplicateNewProd)}
                   onClick={() => {
+                    if (duplicateNewProd) {
+                      setFeedback(
+                        `Ya existe un producto llamado "${duplicateNewProd.nombre}".`,
+                      );
+                      return;
+                    }
+                    setFeedback(null);
                     addProducto({
                       nombre: newProdName,
                       categoriaId: newProdCat || categorias[0]?.id || "cat-1",
@@ -294,6 +311,12 @@ export function CatalogPage() {
                   Agregar
                 </button>
               </div>
+              {duplicateNewProd && (
+                <p className="mt-2 text-xs font-semibold text-no-encontrado">
+                  Ya existe un producto con ese nombre: &ldquo;
+                  {duplicateNewProd.nombre}&rdquo;.
+                </p>
+              )}
             </div>
           )}
 
@@ -390,7 +413,12 @@ export function CatalogPage() {
                         <button
                           type="button"
                           onClick={() => {
-                            updateProducto(p.id, editProdDraft);
+                            const res = updateProducto(p.id, editProdDraft);
+                            if (!res.ok) {
+                              setFeedback(res.error ?? null);
+                              return;
+                            }
+                            setFeedback(null);
                             setEditingProdId(null);
                           }}
                           className="flex min-h-10 flex-1 items-center justify-center gap-1 rounded-xl bg-brand px-2 text-xs font-bold text-white"
@@ -502,9 +530,17 @@ export function CatalogPage() {
               />
               <button
                 type="button"
-                disabled={!newCatName.trim()}
+                disabled={!newCatName.trim() || Boolean(duplicateNewCat)}
                 onClick={() => {
-                  addCategoria({ nombre: newCatName, icono: newCatIcon });
+                  const res = addCategoria({
+                    nombre: newCatName,
+                    icono: newCatIcon,
+                  });
+                  if (!res.ok) {
+                    setFeedback(res.error ?? null);
+                    return;
+                  }
+                  setFeedback(null);
                   setNewCatName("");
                 }}
                 className="tap-press flex min-h-11 items-center gap-1 rounded-xl bg-brand px-4 text-sm font-bold text-white disabled:opacity-50"
@@ -513,6 +549,12 @@ export function CatalogPage() {
                 Agregar
               </button>
             </div>
+          )}
+          {duplicateNewCat && (
+            <p className="text-xs font-semibold text-no-encontrado">
+              Ya existe una categoría con ese nombre: &ldquo;
+              {duplicateNewCat.nombre}&rdquo;.
+            </p>
           )}
 
           <div className="grid gap-2 sm:grid-cols-2">
@@ -557,7 +599,12 @@ export function CatalogPage() {
                     <button
                       type="button"
                       onClick={() => {
-                        updateCategoria(cat.id, editCatDraft);
+                        const res = updateCategoria(cat.id, editCatDraft);
+                        if (!res.ok) {
+                          setFeedback(res.error ?? null);
+                          return;
+                        }
+                        setFeedback(null);
                         setEditingCatId(null);
                       }}
                       className="flex min-h-10 items-center gap-1 rounded-xl bg-brand px-3 text-xs font-bold text-white"

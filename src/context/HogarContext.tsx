@@ -7,6 +7,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { findDuplicateByName } from "@/lib/duplicateCheck";
 import {
   clearOfflineMutation,
   enqueueOfflineMutation,
@@ -124,10 +125,16 @@ interface HogarContextValue {
       unidad: string;
       lugarId?: string;
     },
-  ) => void;
+  ) => { ok: boolean; error?: string };
   removeProducto: (id: string) => void;
-  addCategoria: (input: { nombre: string; icono: string }) => void;
-  updateCategoria: (id: string, input: { nombre: string; icono: string }) => void;
+  addCategoria: (input: {
+    nombre: string;
+    icono: string;
+  }) => { ok: boolean; error?: string };
+  updateCategoria: (
+    id: string,
+    input: { nombre: string; icono: string },
+  ) => { ok: boolean; error?: string };
   removeCategoria: (id: string) => { ok: boolean; error?: string };
   reorderCategoria: (id: string, dir: -1 | 1) => void;
   addLugar: (nombre: string) => void;
@@ -1368,6 +1375,13 @@ export function HogarProvider({ children }: { children: ReactNode }) {
     unidad: string;
     lugarId?: string;
   }) => {
+    const existing = findDuplicateByName(
+      input.nombre,
+      productos.filter((p) => p.hogar_id === currentHogarId && p.activo),
+    );
+    if (existing) {
+      return existing;
+    }
     const nuevo: Producto = {
       id: `p-${Date.now()}`,
       hogar_id: currentHogarId,
@@ -1408,7 +1422,18 @@ export function HogarProvider({ children }: { children: ReactNode }) {
     },
   ) => {
     const clean = input.nombre.trim();
-    if (!clean) return;
+    if (!clean) return { ok: false, error: "Ingresa un nombre válido." };
+    const dup = findDuplicateByName(
+      clean,
+      productos.filter((p) => p.hogar_id === currentHogarId && p.activo),
+      id,
+    );
+    if (dup) {
+      return {
+        ok: false,
+        error: `Ya existe un producto llamado "${dup.nombre}".`,
+      };
+    }
     setProductos((prev) =>
       prev.map((p) =>
         p.id === id
@@ -1437,6 +1462,7 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       "household",
       currentHogarId,
     );
+    return { ok: true };
   };
 
   const removeProducto = (id: string) => {
@@ -1453,7 +1479,17 @@ export function HogarProvider({ children }: { children: ReactNode }) {
 
   const addCategoria = (input: { nombre: string; icono: string }) => {
     const clean = input.nombre.trim();
-    if (!clean) return;
+    if (!clean) return { ok: false, error: "Ingresa un nombre válido." };
+    const dup = findDuplicateByName(
+      clean,
+      categorias.filter((c) => c.hogar_id === currentHogarId),
+    );
+    if (dup) {
+      return {
+        ok: false,
+        error: `Ya existe una categoría llamada "${dup.nombre}".`,
+      };
+    }
     const maxOrden = categorias.reduce((m, c) => Math.max(m, c.orden), 0);
     const nueva: Categoria = {
       id: `cat-${Date.now()}`,
@@ -1469,6 +1505,7 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       "household",
       currentHogarId,
     );
+    return { ok: true };
   };
 
   const updateCategoria = (
@@ -1476,7 +1513,18 @@ export function HogarProvider({ children }: { children: ReactNode }) {
     input: { nombre: string; icono: string },
   ) => {
     const clean = input.nombre.trim();
-    if (!clean) return;
+    if (!clean) return { ok: false, error: "Ingresa un nombre válido." };
+    const dup = findDuplicateByName(
+      clean,
+      categorias.filter((c) => c.hogar_id === currentHogarId),
+      id,
+    );
+    if (dup) {
+      return {
+        ok: false,
+        error: `Ya existe una categoría llamada "${dup.nombre}".`,
+      };
+    }
     setCategorias((prev) =>
       prev.map((c) =>
         c.id === id ? { ...c, nombre: clean, icono: input.icono || c.icono } : c,
@@ -1488,6 +1536,7 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       "household",
       currentHogarId,
     );
+    return { ok: true };
   };
 
   const removeCategoria = (id: string) => {

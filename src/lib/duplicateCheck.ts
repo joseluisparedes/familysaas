@@ -13,6 +13,28 @@ function normalizeText(input: string): string {
     .trim();
 }
 
+export function normalizeExactName(input: string): string {
+  return input
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/\p{Diacritic}/gu, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export function findDuplicateByName<T extends { id: string; nombre: string }>(
+  candidateName: string,
+  items: T[],
+  excludeId?: string,
+): T | undefined {
+  const norm = normalizeExactName(candidateName);
+  if (!norm) return undefined;
+  return items.find(
+    (item) =>
+      item.id !== excludeId && normalizeExactName(item.nombre) === norm,
+  );
+}
+
 export function findSimilarProducts(
   candidateName: string,
   productos: Producto[],

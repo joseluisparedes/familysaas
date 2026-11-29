@@ -11,7 +11,10 @@ import {
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useHogar } from "@/context/HogarContext";
-import { findSimilarProducts } from "@/lib/duplicateCheck";
+import {
+  findDuplicateByName,
+  findSimilarProducts,
+} from "@/lib/duplicateCheck";
 
 export function QueFaltaPage() {
   const {
@@ -61,6 +64,10 @@ export function QueFaltaPage() {
 
   const duplicates = useMemo(
     () => findSimilarProducts(newName, productos),
+    [newName, productos],
+  );
+  const exactDuplicate = useMemo(
+    () => findDuplicateByName(newName, productos),
     [newName, productos],
   );
 
@@ -473,8 +480,11 @@ export function QueFaltaPage() {
 
               <button
                 type="button"
-                disabled={!newName.trim() || !newCatId}
+                disabled={
+                  !newName.trim() || !newCatId || Boolean(exactDuplicate)
+                }
                 onClick={() => {
+                  if (exactDuplicate) return;
                   const created = addProducto({
                     nombre: newName,
                     categoriaId: newCatId,
