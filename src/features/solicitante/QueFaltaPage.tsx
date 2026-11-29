@@ -127,24 +127,21 @@ export function QueFaltaPage() {
   }
 
   return (
-    <div className="space-y-4">
-      {/* Cabecera de ciclo y resumen */}
-      <div className="rounded-2xl border border-border-subtle bg-surface p-4 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-ink-muted">
-              ¿Qué falta?{activeLugar ? ` · 📍 ${activeLugar.nombre}` : ""}
-            </p>
+    <div className="space-y-2.5">
+      {/* Cabecera compacta de ciclo y buscador */}
+      <div className="rounded-2xl border border-border-subtle bg-surface p-2.5 shadow-xs">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
             {openCycles.length === 1 ? (
-              <h1 className="font-display text-xl font-extrabold text-ink">
-                {activeCycle.nombre}
+              <h1 className="truncate font-display text-base font-extrabold text-ink">
+                {activeLugar ? `📍 ${activeLugar.nombre}` : activeCycle.nombre}
               </h1>
             ) : (
               <select
                 aria-label="Seleccionar ciclo abierto"
                 value={activeCycle.id}
                 onChange={(e) => setSelectedCycleId(e.target.value)}
-                className="mt-0.5 rounded-xl border border-border-subtle bg-canvas px-3 py-1.5 font-display text-base font-bold text-ink"
+                className="w-full max-w-[190px] truncate rounded-lg border border-border-subtle bg-canvas px-2 py-1 font-display text-sm font-bold text-ink"
               >
                 {openCycles.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -156,7 +153,10 @@ export function QueFaltaPage() {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
+            <span className="inline-flex items-center rounded-lg bg-falta-soft px-2 py-1 font-display text-xs font-extrabold text-falta">
+              {requestedCount} {requestedCount === 1 ? "pedido" : "pedidos"}
+            </span>
             <button
               type="button"
               onClick={async () => {
@@ -169,31 +169,28 @@ export function QueFaltaPage() {
                   window.prompt("Copia este link para el comprador:", url);
                 }
               }}
-              className="tap-press flex min-h-9 items-center gap-1.5 rounded-xl border border-brand/30 bg-brand-soft px-3 text-xs font-bold text-brand"
+              aria-label="Compartir link"
+              className="tap-press flex min-h-8 items-center gap-1 rounded-lg border border-brand/30 bg-brand-soft px-2.5 text-xs font-bold text-brand"
             >
               {copiedLink ? (
                 <>
                   <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                  Link copiado
+                  Copiado
                 </>
               ) : (
                 <>
                   <Link2 className="h-3.5 w-3.5" aria-hidden="true" />
-                  Compartir link
+                  Link
                 </>
               )}
             </button>
-
-            <span className="inline-flex items-center rounded-xl bg-falta-soft px-3 py-1.5 font-display text-xs font-extrabold text-falta">
-              {requestedCount} {requestedCount === 1 ? "producto pedido" : "productos pedidos"}
-            </span>
           </div>
         </div>
 
-        <div className="mt-3 flex gap-2">
+        <div className="mt-2 flex gap-2">
           <div className="relative flex-1">
             <Search
-              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-ink-muted"
+              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted"
               aria-hidden="true"
             />
             <input
@@ -201,13 +198,13 @@ export function QueFaltaPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar producto..."
-              className="min-h-12 w-full rounded-xl border border-border-subtle bg-canvas pr-3 pl-10 text-sm text-ink focus:border-brand focus:outline-none"
+              className="min-h-10 w-full rounded-xl border border-border-subtle bg-canvas pr-3 pl-9 text-sm text-ink focus:border-brand focus:outline-none"
             />
           </div>
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="tap-press flex min-h-12 items-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-brand-hover"
+            className="tap-press flex min-h-10 shrink-0 items-center gap-1 rounded-xl bg-brand px-3 text-xs font-bold text-white hover:bg-brand-hover"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>Nuevo</span>

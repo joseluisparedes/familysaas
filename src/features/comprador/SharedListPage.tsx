@@ -310,75 +310,70 @@ export function SharedListPage() {
   };
 
   return (
-    <div className="min-h-screen bg-canvas pb-12 text-ink">
+    <div className="min-h-screen bg-canvas pb-10 text-ink">
       {/* Cabecera compacta sin menú SaaS */}
-      <header className="sticky top-0 z-20 border-b border-border-subtle bg-surface/95 px-4 py-3.5 backdrop-blur-sm">
-        <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
-          <div className="min-w-0">
-            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-brand">
-              <ShoppingBag className="h-3.5 w-3.5" aria-hidden="true" />
-              Lista compartida · {hogarNombre}
-            </p>
-            <h1 className="truncate font-display text-lg font-extrabold text-ink">
+      <header className="sticky top-0 z-20 border-b border-border-subtle bg-surface/95 px-3 py-2 backdrop-blur-sm">
+        <div className="mx-auto flex max-w-2xl items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
+            <ShoppingBag className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+            <h1 className="truncate font-display text-base font-extrabold text-ink">
               {ciclo.nombre}
             </h1>
+            <span className="hidden truncate text-xs text-ink-muted sm:inline">
+              · {hogarNombre}
+            </span>
           </div>
-          <div className="shrink-0 rounded-xl bg-brand-soft px-3 py-1.5 text-right">
-            <p className="text-[11px] font-semibold text-brand">Avance</p>
-            <p className="font-display text-sm font-extrabold text-brand tabular-nums-pen">
-              {summary.comprados}/{summary.total}
-            </p>
-          </div>
+          <span className="shrink-0 rounded-lg bg-brand-soft px-2.5 py-1 font-display text-xs font-extrabold text-brand tabular-nums-pen">
+            {summary.comprados}/{summary.total}
+          </span>
         </div>
       </header>
 
-      <main className="mx-auto max-w-2xl space-y-4 px-4 pt-4">
+      <main className="mx-auto max-w-2xl space-y-2.5 px-3 pt-2.5">
         {isClosed && (
-          <div className="flex items-center gap-2.5 rounded-2xl border border-border-subtle bg-surface-subtle p-4 text-sm font-semibold text-ink-muted">
+          <div className="flex items-center gap-2 rounded-xl border border-border-subtle bg-surface-subtle p-3 text-xs font-semibold text-ink-muted">
             <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
             Esta lista ya fue cerrada. Solo puedes ver el resumen final.
           </div>
         )}
 
-        {/* Resumen y barra de progreso */}
-        <section className="rounded-2xl border border-border-subtle bg-surface p-4 shadow-xs">
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-semibold">
+        {/* Resumen y filtros compactos */}
+        <section className="rounded-2xl border border-border-subtle bg-surface p-2.5 shadow-xs">
+          <div className="flex items-center justify-between gap-2 text-[11px] font-bold">
             <span className="text-comprado">
               {summary.comprados} comprados
             </span>
             <span className="text-no-encontrado">
-              {summary.noDisponibles} no disponibles
+              {summary.noDisponibles} no hay
             </span>
             <span className="text-falta">
-              {summary.pendientes} por comprar
+              {summary.pendientes} faltan
             </span>
           </div>
-          <div className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-surface-subtle">
+          <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-surface-subtle">
             <div
               className="h-full rounded-full bg-comprado transition-[width] duration-200"
               style={{ width: `${progressPct}%` }}
             />
           </div>
           {ciclo.notas && (
-            <p className="mt-3 rounded-xl bg-canvas px-3 py-2 text-xs text-ink-muted">
-              <span className="font-bold text-ink">Nota del pedido:</span>{" "}
+            <p className="mt-2 rounded-lg bg-canvas px-2.5 py-1.5 text-xs text-ink-muted">
+              <span className="font-bold text-ink">Nota:</span>{" "}
               {ciclo.notas}
             </p>
           )}
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-1.5 border-t border-border-subtle pt-2">
+            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setOnlyPending((prev) => !prev)}
-                className={`tap-press min-h-9 rounded-xl px-3 py-1.5 text-xs font-bold ${
+                className={`tap-press min-h-8 rounded-lg px-2.5 text-xs font-bold ${
                   onlyPending
                     ? "bg-brand text-white"
                     : "border border-border-subtle bg-canvas text-ink-muted"
                 }`}
               >
-                {onlyPending
-                  ? "Mostrando solo pendientes"
-                  : "Ver solo lo que falta"}
+                {onlyPending ? "Solo faltantes" : "Ver faltantes"}
               </button>
 
               {availableLugares.length > 0 && (
@@ -386,9 +381,9 @@ export function SharedListPage() {
                   aria-label="Filtrar por lugar de compra"
                   value={lugarFilter}
                   onChange={(e) => setLugarFilter(e.target.value)}
-                  className="min-h-9 rounded-xl border border-border-subtle bg-canvas px-2.5 text-xs font-bold text-ink"
+                  className="min-h-8 rounded-lg border border-border-subtle bg-canvas px-2 text-xs font-bold text-ink"
                 >
-                  <option value="all">Todos los lugares</option>
+                  <option value="all">Todos</option>
                   {availableLugares.map((lug) => (
                     <option key={lug} value={lug}>
                       📍 {lug}
