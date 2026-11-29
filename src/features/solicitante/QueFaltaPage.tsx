@@ -38,7 +38,6 @@ export function QueFaltaPage() {
   const [copiedLink, setCopiedLink] = useState(false);
   const [search, setSearch] = useState("");
   const [editingItemId, setEditingItemId] = useState<string | null>(null);
-  const [qtyInput, setQtyInput] = useState("");
   const [noteInput, setNoteInput] = useState("");
 
   // Modal nuevo producto
@@ -157,7 +156,7 @@ export function QueFaltaPage() {
             )}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <button
               type="button"
               onClick={async () => {
@@ -170,7 +169,7 @@ export function QueFaltaPage() {
                   window.prompt("Copia este link para el comprador:", url);
                 }
               }}
-              className="tap-press flex min-h-10 items-center gap-1.5 rounded-xl border border-brand/30 bg-brand-soft px-3 text-xs font-bold text-brand"
+              className="tap-press flex min-h-9 items-center gap-1.5 rounded-xl border border-brand/30 bg-brand-soft px-3 text-xs font-bold text-brand"
             >
               {copiedLink ? (
                 <>
@@ -185,13 +184,9 @@ export function QueFaltaPage() {
               )}
             </button>
 
-            <div className="rounded-xl bg-falta-soft px-3.5 py-2 text-right">
-              <p className="text-xs font-semibold text-falta">Resumen</p>
-              <p className="font-display text-sm font-extrabold text-falta">
-                Has pedido {requestedCount}{" "}
-                {requestedCount === 1 ? "producto" : "productos"}
-              </p>
-            </div>
+            <span className="inline-flex items-center rounded-xl bg-falta-soft px-3 py-1.5 font-display text-xs font-extrabold text-falta">
+              {requestedCount} {requestedCount === 1 ? "producto pedido" : "productos pedidos"}
+            </span>
           </div>
         </div>
 
@@ -237,7 +232,7 @@ export function QueFaltaPage() {
                 return (
                   <div
                     key={prod.id}
-                    className={`relative flex min-h-[116px] flex-col justify-between rounded-2xl border p-3 transition-colors ${
+                    className={`relative flex min-h-[96px] flex-col justify-between rounded-2xl border p-2.5 transition-colors ${
                       isLocked
                         ? "border-comprado bg-comprado-soft"
                         : isSelected
@@ -245,6 +240,33 @@ export function QueFaltaPage() {
                           : "border-border-subtle bg-surface"
                     }`}
                   >
+                    {item && !isLocked && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setEditingItemId(item.id);
+                          setNoteInput(item.nota ?? "");
+                        }}
+                        aria-label={
+                          item.nota
+                            ? `Editar observación de ${prod.nombre}`
+                            : `Agregar observación a ${prod.nombre}`
+                        }
+                        title={item.nota ? "Editar observación" : "Agregar observación"}
+                        className={`tap-press absolute right-9 top-2.5 z-10 flex h-6 w-6 items-center justify-center rounded-full border transition-colors ${
+                          item.nota
+                            ? "border-falta bg-falta text-white"
+                            : "border-border-subtle bg-surface/90 text-ink-muted hover:text-falta"
+                        }`}
+                      >
+                        <MessageSquarePlus
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
+                      </button>
+                    )}
+
                     <button
                       type="button"
                       disabled={isLocked}
@@ -253,7 +275,7 @@ export function QueFaltaPage() {
                     >
                       <div className="flex w-full items-start justify-between">
                         <span
-                          className="text-3xl leading-none"
+                          className="text-2xl leading-none"
                           aria-hidden="true"
                         >
                           {prod.icono}
@@ -269,14 +291,12 @@ export function QueFaltaPage() {
                           </span>
                         ) : null}
                       </div>
-                      <p className="mt-2.5 font-display text-sm font-bold leading-snug text-ink">
+                      <p className="mt-2 font-display text-sm font-bold leading-snug text-ink">
                         {prod.nombre}
                       </p>
-                      {item?.cantidad_solicitada || item?.nota ? (
-                        <p className="mt-1 line-clamp-1 text-xs font-medium text-ink-muted">
-                          {[item.cantidad_solicitada, item.nota]
-                            .filter(Boolean)
-                            .join(" · ")}
+                      {item?.nota ? (
+                        <p className="mt-0.5 line-clamp-1 text-[11px] font-semibold text-falta">
+                          {item.nota}
                         </p>
                       ) : (
                         <p className="mt-0.5 text-[11px] text-ink-muted">
@@ -284,26 +304,6 @@ export function QueFaltaPage() {
                         </p>
                       )}
                     </button>
-
-                    {item && !isLocked && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditingItemId(item.id);
-                          setQtyInput(item.cantidad_solicitada ?? "");
-                          setNoteInput(item.nota ?? "");
-                        }}
-                        className="mt-2 flex min-h-8 w-full items-center justify-center gap-1 rounded-lg bg-surface/80 text-xs font-semibold text-falta hover:bg-surface"
-                      >
-                        <MessageSquarePlus
-                          className="h-3.5 w-3.5"
-                          aria-hidden="true"
-                        />
-                        {item?.nota || item?.cantidad_solicitada
-                          ? "Editar detalle"
-                          : "Cantidad / nota"}
-                      </button>
-                    )}
                   </div>
                 );
               })}
@@ -312,13 +312,13 @@ export function QueFaltaPage() {
         ))}
       </div>
 
-      {/* Modal editar cantidad/nota opcional */}
+      {/* Modal editar observación opcional */}
       {editingItemId && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
           <div className="w-full max-w-md rounded-2xl bg-surface p-5 shadow-xl">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="font-display text-base font-bold">
-                Detalle opcional del pedido
+                Observación del pedido
               </h3>
               <button
                 type="button"
@@ -332,45 +332,29 @@ export function QueFaltaPage() {
             <div className="space-y-3">
               <div>
                 <label
-                  htmlFor="edit-qty"
-                  className="mb-1 block text-xs font-semibold text-ink-muted"
-                >
-                  Cantidad (opcional)
-                </label>
-                <input
-                  id="edit-qty"
-                  type="text"
-                  value={qtyInput}
-                  onChange={(e) => setQtyInput(e.target.value)}
-                  placeholder="ej. 2 kg, 6 latas"
-                  className="min-h-11 w-full rounded-xl border border-border-subtle bg-canvas px-3 text-sm"
-                />
-              </div>
-              <div>
-                <label
                   htmlFor="edit-note"
                   className="mb-1 block text-xs font-semibold text-ink-muted"
                 >
-                  Nota (opcional)
+                  Observación (opcional)
                 </label>
                 <input
                   id="edit-note"
                   type="text"
                   value={noteInput}
                   onChange={(e) => setNoteInput(e.target.value)}
-                  placeholder="ej. maduras, la marca de siempre"
+                  placeholder="ej. maduras, marca de siempre, sin sal"
                   className="min-h-11 w-full rounded-xl border border-border-subtle bg-canvas px-3 text-sm"
                 />
               </div>
               <button
                 type="button"
                 onClick={() => {
-                  updateItemNote(editingItemId, qtyInput, noteInput);
+                  updateItemNote(editingItemId, "", noteInput.trim());
                   setEditingItemId(null);
                 }}
                 className="tap-press min-h-12 w-full rounded-xl bg-brand font-bold text-white"
               >
-                Guardar detalle
+                Guardar observación
               </button>
             </div>
           </div>

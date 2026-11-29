@@ -6,25 +6,29 @@ import {
   LayoutGrid,
   List,
   Lock,
+  MessageSquarePlus,
   ShoppingBag,
-  XCircle,
+  X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useHogar } from "@/context/HogarContext";
-import { formatPen } from "@/lib/exportCycle";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { broadcastLiveSync, subscribeLiveSync } from "@/lib/supabaseSync";
 import type { Ciclo, EstadoItem, ItemCiclo, Producto } from "@/types/hogar";
 
 export function SharedListPage() {
   const { token = "" } = useParams<{ token: string }>();
-  const { getSharedListByToken, markItemByShareToken } = useHogar();
+  const { getSharedListByToken, markItemByShareToken, updateItemNote } = useHogar();
 
   const [onlyPending, setOnlyPending] = useState(false);
   const [lugarFilter, setLugarFilter] = useState("all");
-  const [viewMode, setViewMode] = useState<"list" | "cards">("list");
-  const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
+  const [viewMode, setViewMode] = useState<"list" | "cards">("cards");
+  const [editingNoteItem, setEditingNoteItem] = useState<{
+    id: string;
+    nombre: string;
+    nota: string;
+  } | null>(null);
   const [remoteShared, setRemoteShared] = useState<{
     ciclo: Ciclo;
     hogarNombre: string;
@@ -250,17 +254,51 @@ export function SharedListPage() {
 
   const handleToggleBought = (itemId: string, currentlyBought: boolean) => {
     if (isClosed) return;
-    const rawPrice = priceDrafts[itemId];
-    const parsedCentimos =
-      rawPrice && !Number.isNaN(Number(rawPrice)) && Number(rawPrice) > 0
-        ? Math.round(Number(rawPrice) * 100)
-        : undefined;
-
     applyRemoteOrLocalMark(
       itemId,
       currentlyBought ? "pendiente_de_comprar" : "comprado",
-      parsedCentimos,
     );
+  };
+
+  const handleSaveNote = () => {
+    if (!editingNoteItem || isClosed) return;
+    const trimmedNota = editingNoteItem.nota.trim();
+    const targetId = editingNoteItem.id;
+
+    if (!isSupabaseConfigured && localShared) {
+      updateItemNote(targetId, "", trimmedNota);
+    } else {
+      setRemoteShared((prev) => {
+        const base = prev ?? localShared;
+        if (!base) return prev;
+        return {
+          ...base,
+          items: base.items.map((entry) =>
+            entry.item.id === targetId
+              ? {
+                  ...entry,
+                  item: {
+                    ...entry.item,
+                    nota: trimmedNota || undefined,
+                  },
+                }
+              : entry,
+          ),
+        };
+      });
+      if (isSupabaseConfigured) {
+        void supabase
+          .rpc("update_item_note", {
+            p_item_id: targetId,
+            p_cantidad: "",
+            p_nota: trimmedNota,
+          })
+          .then(() => {
+            broadcastLiveSync("household", shared?.ciclo.hogar_id);
+          });
+      }
+    }
+    setEditingNoteItem(null);
   };
 
   const handleMarkUnavailable = (itemId: string, currentlyUnavailable: boolean) => {
@@ -392,12 +430,6 @@ export function SharedListPage() {
                 </button>
               </div>
             </div>
-
-            {summary.gastoCentimos > 0 && (
-              <p className="text-xs font-bold text-ink tabular-nums-pen">
-                Total anotado: {formatPen(summary.gastoCentimos)}
-              </p>
-            )}
           </div>
         </section>
 
@@ -426,7 +458,7 @@ export function SharedListPage() {
               return (
                 <li
                   key={item.id}
-                  className={`flex flex-col justify-between rounded-2xl p-3 transition-colors ${
+                  className={`flex flex-col justify-between rounded-2xl p-2.5 transition-colors ${
                     isBought
                       ? "border-2 border-comprado bg-comprado-soft"
                       : isUnavailable
@@ -435,9 +467,9 @@ export function SharedListPage() {
                   }`}
                 >
                   <div>
-                    <div className="flex items-start justify-between gap-2">
+                    <div className="flex items-start justify-between gap-1.5">
                       <span
-                        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-2xl ${
+                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xl ${
                           isBought || isUnavailable ? "bg-white/80" : "bg-canvas"
                         }`}
                         aria-hidden="true"
@@ -445,44 +477,20 @@ export function SharedListPage() {
                         {producto.icono}
                       </span>
                       {isBought ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-comprado px-2 py-0.5 text-[10px] font-bold text-white">
+                        <span className="inline-flex items-center gap-0.5 rounded-full bg-comprado px-2 py-0.5 text-[10px] font-bold text-white">
                           <Check className="h-3 w-3" aria-hidden="true" />
-                          Comprado
+                          Listo
                         </span>
                       ) : isUnavailable ? (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-no-encontrado px-2 py-0.5 text-[10px] font-bold text-white">
-                          <XCircle className="h-3 w-3" aria-hidden="true" />
+                        <span className="inline-flex items-center gap-0.5 rounded-full bg-no-encontrado px-2 py-0.5 text-[10px] font-bold text-white">
+                          <X className="h-3 w-3" aria-hidden="true" />
                           No hay
                         </span>
-                      ) : (
-                        !isClosed && (
-                          <input
-                            type="number"
-                            inputMode="decimal"
-                            step="0.10"
-                            min="0"
-                            placeholder="S/"
-                            aria-label={`Precio opcional para ${producto.nombre}`}
-                            value={
-                              priceDrafts[item.id] ??
-                              (item.precio_centimos
-                                ? (item.precio_centimos / 100).toFixed(2)
-                                : "")
-                            }
-                            onChange={(e) =>
-                              setPriceDrafts((prev) => ({
-                                ...prev,
-                                [item.id]: e.target.value,
-                              }))
-                            }
-                            className="min-h-8 w-16 rounded-lg border border-border-subtle bg-canvas px-1.5 text-right font-mono text-xs text-ink focus:border-brand focus:outline-none"
-                          />
-                        )
-                      )}
+                      ) : null}
                     </div>
 
                     <p
-                      className={`mt-2.5 font-display text-sm font-extrabold leading-snug ${
+                      className={`mt-2 font-display text-sm font-extrabold leading-snug ${
                         isBought
                           ? "text-comprado line-through opacity-80"
                           : isUnavailable
@@ -493,7 +501,7 @@ export function SharedListPage() {
                       {producto.nombre}
                     </p>
                     <p className="mt-0.5 truncate text-[11px] text-ink-muted">
-                      {item.cantidad_solicitada || categoriaNombre}
+                      {categoriaNombre}
                       {lugarNombre ? ` · 📍 ${lugarNombre}` : ""}
                     </p>
                     {item.nota && (
@@ -503,19 +511,24 @@ export function SharedListPage() {
                     )}
                   </div>
 
-                  <div className="mt-3 flex flex-col gap-1.5">
+                  <div className="mt-2.5 flex items-center gap-1.5">
                     <button
                       type="button"
                       disabled={isClosed}
                       onClick={() => handleToggleBought(item.id, isBought)}
-                      className={`tap-press flex min-h-10 w-full items-center justify-center gap-1 rounded-xl px-2 text-xs font-bold disabled:opacity-60 ${
+                      aria-label={
+                        isBought
+                          ? `Deshacer compra de ${producto.nombre}`
+                          : `Marcar ${producto.nombre} como comprado`
+                      }
+                      title={isBought ? "Deshacer compra" : "Comprado"}
+                      className={`tap-press flex min-h-10 flex-1 items-center justify-center rounded-xl text-sm font-bold disabled:opacity-60 ${
                         isBought
                           ? "border border-comprado/40 bg-white text-comprado hover:bg-white/80"
                           : "bg-brand text-white hover:bg-brand-hover"
                       }`}
                     >
-                      <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                      <span>{isBought ? "Deshacer compra" : "Comprar"}</span>
+                      <Check className="h-4 w-4" aria-hidden="true" />
                     </button>
 
                     {!isBought && (
@@ -525,14 +538,45 @@ export function SharedListPage() {
                         onClick={() =>
                           handleMarkUnavailable(item.id, isUnavailable)
                         }
-                        className={`tap-press flex min-h-9 w-full items-center justify-center gap-1 rounded-xl px-2 text-[11px] font-bold disabled:opacity-60 ${
+                        aria-label={
                           isUnavailable
-                            ? "border border-no-encontrado/40 bg-white text-no-encontrado"
-                            : "border border-border-subtle bg-canvas text-ink-muted hover:text-no-encontrado"
+                            ? `Deshacer no hay para ${producto.nombre}`
+                            : `Marcar ${producto.nombre} como no hay`
+                        }
+                        title={isUnavailable ? "Deshacer" : "No hay"}
+                        className={`tap-press flex min-h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold disabled:opacity-60 ${
+                          isUnavailable
+                            ? "border border-no-encontrado/50 bg-white text-no-encontrado"
+                            : "border border-border-subtle bg-canvas text-ink-muted hover:border-no-encontrado/40 hover:text-no-encontrado"
                         }`}
                       >
-                        <XCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                        <span>{isUnavailable ? "Deshacer" : "No hay"}</span>
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
+
+                    {!isClosed && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditingNoteItem({
+                            id: item.id,
+                            nombre: producto.nombre,
+                            nota: item.nota ?? "",
+                          })
+                        }
+                        aria-label={
+                          item.nota
+                            ? `Editar observación de ${producto.nombre}`
+                            : `Agregar observación a ${producto.nombre}`
+                        }
+                        title={item.nota ? "Editar observación" : "Observación"}
+                        className={`tap-press flex min-h-10 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors ${
+                          item.nota
+                            ? "border-brand/40 bg-brand-soft text-brand"
+                            : "border-border-subtle bg-canvas text-ink-muted hover:text-ink"
+                        }`}
+                      >
+                        <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
                       </button>
                     )}
                   </div>
@@ -541,7 +585,7 @@ export function SharedListPage() {
             })}
           </ul>
         ) : (
-          <ul className="space-y-2.5">
+          <ul className="space-y-2">
             {visibleItems.map(({ item, producto, categoriaNombre, lugarNombre }) => {
               const isBought = item.estado === "comprado";
               const isUnavailable = item.estado === "no_encontrado";
@@ -549,7 +593,7 @@ export function SharedListPage() {
               return (
                 <li
                   key={item.id}
-                  className={`rounded-2xl border p-3.5 transition-colors ${
+                  className={`flex items-center justify-between gap-2.5 rounded-2xl border p-3 transition-colors ${
                     isBought
                       ? "border-comprado/40 bg-comprado-soft/60"
                       : isUnavailable
@@ -557,99 +601,106 @@ export function SharedListPage() {
                         : "border-border-subtle bg-surface"
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex min-w-0 items-start gap-3">
-                      <span
-                        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-canvas text-xl"
-                        aria-hidden="true"
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-canvas text-xl"
+                      aria-hidden="true"
+                    >
+                      {producto.icono}
+                    </span>
+                    <div className="min-w-0">
+                      <p
+                        className={`truncate font-display text-sm font-extrabold ${
+                          isBought
+                            ? "text-comprado line-through"
+                            : isUnavailable
+                              ? "text-no-encontrado line-through"
+                              : "text-ink"
+                        }`}
                       >
-                        {producto.icono}
-                      </span>
-                      <div className="min-w-0">
-                        <p
-                          className={`font-display text-base font-bold ${
-                            isBought
-                              ? "text-comprado line-through"
-                              : isUnavailable
-                                ? "text-no-encontrado"
-                                : "text-ink"
-                          }`}
-                        >
-                          {producto.nombre}
+                        {producto.nombre}
+                      </p>
+                      <p className="truncate text-[11px] text-ink-muted">
+                        {categoriaNombre}
+                        {lugarNombre ? ` · 📍 ${lugarNombre}` : ""}
+                      </p>
+                      {item.nota && (
+                        <p className="mt-1 inline-block rounded-lg bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink">
+                          {item.nota}
                         </p>
-                        <p className="text-xs text-ink-muted">
-                          {categoriaNombre}
-                          {lugarNombre ? ` · 📍 ${lugarNombre}` : ""}
-                          {item.cantidad_solicitada
-                            ? ` · Pedidos: ${item.cantidad_solicitada}`
-                            : ""}
-                        </p>
-                        {item.nota && (
-                          <p className="mt-1 inline-block rounded-lg bg-canvas px-2 py-0.5 text-xs font-medium text-ink">
-                            {item.nota}
-                          </p>
-                        )}
-                      </div>
+                      )}
                     </div>
-
-                    {!isClosed && !isBought && (
-                      <div className="w-20 shrink-0">
-                        <input
-                          type="number"
-                          inputMode="decimal"
-                          step="0.10"
-                          min="0"
-                          placeholder="S/ opc."
-                          aria-label={`Precio opcional para ${producto.nombre}`}
-                          value={
-                            priceDrafts[item.id] ??
-                            (item.precio_centimos
-                              ? (item.precio_centimos / 100).toFixed(2)
-                              : "")
-                          }
-                          onChange={(e) =>
-                            setPriceDrafts((prev) => ({
-                              ...prev,
-                              [item.id]: e.target.value,
-                            }))
-                          }
-                          className="min-h-9 w-full rounded-lg border border-border-subtle bg-canvas px-2 text-right font-mono text-xs text-ink focus:border-brand focus:outline-none"
-                        />
-                      </div>
-                    )}
                   </div>
 
-                  {/* Botones de acción rápida */}
-                  <div className="mt-3 flex items-center gap-2">
+                  {/* Botones compactos de acción rápida */}
+                  <div className="flex shrink-0 items-center gap-1.5">
                     <button
                       type="button"
                       disabled={isClosed}
                       onClick={() => handleToggleBought(item.id, isBought)}
-                      className={`tap-press flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-xl px-3 text-sm font-bold disabled:opacity-60 ${
+                      aria-label={
+                        isBought
+                          ? `Deshacer compra de ${producto.nombre}`
+                          : `Marcar ${producto.nombre} como comprado`
+                      }
+                      title={isBought ? "Deshacer compra" : "Comprado"}
+                      className={`tap-press flex h-10 w-11 items-center justify-center rounded-xl text-sm font-bold disabled:opacity-60 ${
                         isBought
                           ? "bg-comprado text-white"
                           : "bg-brand text-white hover:bg-brand-hover"
                       }`}
                     >
                       <Check className="h-4 w-4" aria-hidden="true" />
-                      {isBought ? "Comprado (toca para deshacer)" : "Marcar comprado"}
                     </button>
 
-                    <button
-                      type="button"
-                      disabled={isClosed}
-                      onClick={() =>
-                        handleMarkUnavailable(item.id, isUnavailable)
-                      }
-                      className={`tap-press flex min-h-11 items-center justify-center gap-1 rounded-xl px-3 text-xs font-bold disabled:opacity-60 ${
-                        isUnavailable
-                          ? "bg-no-encontrado text-white"
-                          : "border border-border-subtle bg-canvas text-ink-muted hover:text-no-encontrado"
-                      }`}
-                    >
-                      <XCircle className="h-4 w-4" aria-hidden="true" />
-                      {isUnavailable ? "No hay (deshacer)" : "No hay"}
-                    </button>
+                    {!isBought && (
+                      <button
+                        type="button"
+                        disabled={isClosed}
+                        onClick={() =>
+                          handleMarkUnavailable(item.id, isUnavailable)
+                        }
+                        aria-label={
+                          isUnavailable
+                            ? `Deshacer no hay para ${producto.nombre}`
+                            : `Marcar ${producto.nombre} como no hay`
+                        }
+                        title={isUnavailable ? "Deshacer" : "No hay"}
+                        className={`tap-press flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold disabled:opacity-60 ${
+                          isUnavailable
+                            ? "bg-no-encontrado text-white"
+                            : "border border-border-subtle bg-canvas text-ink-muted hover:border-no-encontrado/40 hover:text-no-encontrado"
+                        }`}
+                      >
+                        <X className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
+
+                    {!isClosed && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setEditingNoteItem({
+                            id: item.id,
+                            nombre: producto.nombre,
+                            nota: item.nota ?? "",
+                          })
+                        }
+                        aria-label={
+                          item.nota
+                            ? `Editar observación de ${producto.nombre}`
+                            : `Agregar observación a ${producto.nombre}`
+                        }
+                        title={item.nota ? "Editar observación" : "Observación"}
+                        className={`tap-press flex h-10 w-9 items-center justify-center rounded-xl border transition-colors ${
+                          item.nota
+                            ? "border-brand/40 bg-brand-soft text-brand"
+                            : "border-border-subtle bg-canvas text-ink-muted hover:text-ink"
+                        }`}
+                      >
+                        <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
+                      </button>
+                    )}
                   </div>
                 </li>
               );
@@ -664,6 +715,55 @@ export function SharedListPage() {
           </span>
         </footer>
       </main>
+
+      {editingNoteItem && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
+          <div className="w-full max-w-md rounded-2xl bg-surface p-5 shadow-xl">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="font-display text-base font-bold text-ink">
+                Observación · {editingNoteItem.nombre}
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingNoteItem(null)}
+                aria-label="Cerrar"
+                className="rounded-lg p-1.5 text-ink-muted hover:bg-canvas"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+            <div className="space-y-3">
+              <div>
+                <label
+                  htmlFor="buyer-note"
+                  className="mb-1 block text-xs font-semibold text-ink-muted"
+                >
+                  Observación (opcional)
+                </label>
+                <input
+                  id="buyer-note"
+                  type="text"
+                  value={editingNoteItem.nota}
+                  onChange={(e) =>
+                    setEditingNoteItem((prev) =>
+                      prev ? { ...prev, nota: e.target.value } : null,
+                    )
+                  }
+                  placeholder="ej. solo quedaba marca X, estaba caro, maduro"
+                  className="min-h-11 w-full rounded-xl border border-border-subtle bg-canvas px-3 text-sm"
+                />
+              </div>
+              <button
+                type="button"
+                onClick={handleSaveNote}
+                className="tap-press min-h-12 w-full rounded-xl bg-brand font-bold text-white"
+              >
+                Guardar observación
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
