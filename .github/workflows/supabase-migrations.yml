@@ -5,6 +5,7 @@ on:
     branches: ["main"]
     paths:
       - "supabase/migrations/**"
+      - ".github/workflows/supabase-migrations.yml"
   workflow_dispatch:
 
 jobs:
@@ -30,7 +31,7 @@ jobs:
           fi
           supabase link --project-ref gftvhbhckrzkgpchnfjm
           # Marcar migraciones previas aplicadas manualmente para no re-ejecutarlas
-          supabase migration repair --status applied \
+          supabase migration repair --remote --status applied \
             202611250001 \
             202611250002 \
             202611270001 \
@@ -40,4 +41,4 @@ jobs:
             202611280001 \
             202611280002 \
             202611280003 || true
-          supabase db push
+          supabase db push --remote
