@@ -31,7 +31,7 @@ jobs:
           fi
           supabase link --project-ref gftvhbhckrzkgpchnfjm
           # Marcar migraciones previas aplicadas manualmente para no re-ejecutarlas
-          supabase migration repair --remote --status applied \
+          supabase migration repair --remote --yes --status applied \
             202611250001 \
             202611250002 \
             202611270001 \
@@ -40,5 +40,5 @@ jobs:
             202611270004 \
             202611280001 \
             202611280002 \
-            202611280003 || true
-          supabase db push --remote
+            202611280003
+          supabase db push --remote --yes
