@@ -26,6 +26,7 @@ export function SharedListPage() {
     markItemByShareToken,
     updateItemNote,
     addItemByShareToken,
+    closeCiclo,
     productos: localProductos,
     categorias: localCategorias,
   } = useHogar();
@@ -34,6 +35,8 @@ export function SharedListPage() {
   const [lugarFilter, setLugarFilter] = useState("all");
   const [viewMode, setViewMode] = useState<"list" | "cards">("cards");
   const [showAddModal, setShowAddModal] = useState(false);
+  const [showCloseModal, setShowCloseModal] = useState(false);
+  const [transferMode, setTransferMode] = useState<"none" | "new">("none");
   const [editingNoteItem, setEditingNoteItem] = useState<{
     id: string;
     nombre: string;
@@ -438,6 +441,41 @@ export function SharedListPage() {
     }
   };
 
+  const handleCloseSharedList = () => {
+    if (isClosed) return;
+    if (!isSupabaseConfigured && localShared) {
+      closeCiclo(ciclo.id, transferMode);
+      setShowCloseModal(false);
+      return;
+    }
+
+    const now = new Date().toISOString();
+    setRemoteShared((prev) => {
+      const base = prev ?? localShared;
+      if (!base) return prev;
+      return {
+        ...base,
+        ciclo: {
+          ...base.ciclo,
+          estado: "cerrado",
+          fecha_cierre: now,
+        },
+      };
+    });
+    setShowCloseModal(false);
+
+    if (isSupabaseConfigured) {
+      void supabase
+        .rpc("close_shared_list_by_token", {
+          p_token: token,
+          p_transfer_mode: transferMode,
+        })
+        .then(() => {
+          broadcastLiveSync("household", shared?.ciclo.hogar_id);
+        });
+    }
+  };
+
   return (
     <div className="min-h-screen bg-canvas pb-10 text-ink">
       {/* Cabecera ultra-compacta con barra de avance integrada */}
@@ -520,6 +558,17 @@ export function SharedListPage() {
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 Agregar
+              </button>
+            )}
+
+            {!isClosed && (
+              <button
+                type="button"
+                onClick={() => setShowCloseModal(true)}
+                className="tap-press inline-flex min-h-8 items-center gap-1 rounded-lg bg-ink px-2.5 text-xs font-bold text-white hover:opacity-90"
+              >
+                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                Cerrar lista
               </button>
             )}
           </div>
@@ -909,6 +958,91 @@ export function SharedListPage() {
         existingProductIds={existingProductIds}
         onAddProduct={handleBuyerAddProduct}
       />
+
+      {showCloseModal && (
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
+          <div className="w-full max-w-md space-y-4 rounded-2xl bg-surface p-5 shadow-xl">
+            <div className="flex items-center justify-between">
+              <h3 className="font-display text-base font-extrabold text-ink">
+                Cerrar lista de compra
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowCloseModal(false)}
+                aria-label="Cerrar"
+                className="rounded-lg p-1.5 text-ink-muted hover:bg-canvas"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <p className="text-sm text-ink-muted">
+              Compraste{" "}
+              <span className="font-bold text-comprado">{summary.comprados}</span>{" "}
+              {summary.comprados === 1 ? "producto" : "productos"}
+              {summary.noDisponibles > 0 && (
+                <>
+                  ,{" "}
+                  <span className="font-bold text-no-encontrado">
+                    {summary.noDisponibles}
+                  </span>{" "}
+                  sin stock
+                </>
+              )}
+              {summary.pendientes > 0 && (
+                <>
+                  {" "}
+                  y quedan{" "}
+                  <span className="font-bold text-falta">{summary.pendientes}</span>{" "}
+                  pendientes
+                </>
+              )}
+              .
+            </p>
+
+            {summary.noDisponibles + summary.pendientes > 0 && (
+              <div>
+                <label
+                  htmlFor="buyer-transfer-mode"
+                  className="mb-1 block text-xs font-semibold text-ink-muted"
+                >
+                  ¿Qué hacer con lo no comprado?
+                </label>
+                <select
+                  id="buyer-transfer-mode"
+                  value={transferMode}
+                  onChange={(e) =>
+                    setTransferMode(e.target.value as "none" | "new")
+                  }
+                  className="min-h-11 w-full rounded-xl border border-border-subtle bg-canvas px-3 text-sm"
+                >
+                  <option value="none">Dejar solo en el historial</option>
+                  <option value="new">
+                    Trasladar a una lista nueva automáticamente
+                  </option>
+                </select>
+              </div>
+            )}
+
+            <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => setShowCloseModal(false)}
+                className="min-h-11 flex-1 rounded-xl border border-border-subtle text-sm font-semibold text-ink"
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                onClick={handleCloseSharedList}
+                className="tap-press min-h-11 flex-1 rounded-xl bg-brand text-sm font-bold text-white hover:bg-brand-hover"
+              >
+                Confirmar cierre
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

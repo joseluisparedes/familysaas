@@ -143,8 +143,16 @@ describe("Hogar core utilities", () => {
       ),
       "utf-8",
     );
+    const closeSharedSql = readFileSync(
+      path.resolve(
+        process.cwd(),
+        "supabase/migrations/202611300002_close_shared_list.sql",
+      ),
+      "utf-8",
+    );
     expect(buyerSql).toContain("agregado_por_comprador");
     expect(buyerSql).toContain("add_shared_item_by_token");
     expect(buyerSql).toContain("catalogoProductos");
+    expect(closeSharedSql).toContain("close_shared_list_by_token");
   });
 });
