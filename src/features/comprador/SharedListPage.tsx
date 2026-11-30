@@ -11,7 +11,7 @@ import {
   ShoppingBag,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import { BuyerAddProductModal } from "@/components/BuyerAddProductModal";
 import { useHogar } from "@/context/HogarContext";
@@ -56,6 +56,13 @@ export function SharedListPage() {
     catalogoProductos?: Producto[];
   } | null>(null);
   const [loadingRemote, setLoadingRemote] = useState(false);
+  const loadSeqRef = useRef(0);
+  const pendingMarksRef = useRef<
+    Map<string, { estado: EstadoItem; until: number }>
+  >(new Map());
+  const pendingNotesRef = useRef<
+    Map<string, { nota: string | undefined; until: number }>
+  >(new Map());
 
   const localShared = getSharedListByToken(token);
   const shared = isSupabaseConfigured
@@ -66,14 +73,42 @@ export function SharedListPage() {
     if (!isSupabaseConfigured || !token) return;
     let active = true;
     const loadRemote = async (silent = false) => {
+      const seq = ++loadSeqRef.current;
       if (!silent) setLoadingRemote(true);
       try {
         const { data } = await supabase.rpc("get_shared_list_by_token", {
           p_token: token,
         });
-        if (active && data) {
-          setRemoteShared(data as typeof remoteShared);
+        if (!active || !data || seq !== loadSeqRef.current) return;
+        const now = Date.now();
+        for (const [id, entry] of pendingMarksRef.current.entries()) {
+          if (entry.until <= now) pendingMarksRef.current.delete(id);
         }
+        for (const [id, entry] of pendingNotesRef.current.entries()) {
+          if (entry.until <= now) pendingNotesRef.current.delete(id);
+        }
+        const raw = data as NonNullable<typeof remoteShared>;
+        const hasPending =
+          pendingMarksRef.current.size > 0 || pendingNotesRef.current.size > 0;
+        const merged = hasPending
+          ? {
+              ...raw,
+              items: raw.items.map((entry) => {
+                const pendingMark = pendingMarksRef.current.get(entry.item.id);
+                const pendingNote = pendingNotesRef.current.get(entry.item.id);
+                if (!pendingMark && !pendingNote) return entry;
+                return {
+                  ...entry,
+                  item: {
+                    ...entry.item,
+                    estado: pendingMark ? pendingMark.estado : entry.item.estado,
+                    nota: pendingNote ? pendingNote.nota : entry.item.nota,
+                  },
+                };
+              }),
+            }
+          : raw;
+        setRemoteShared(merged);
       } finally {
         if (active && !silent) setLoadingRemote(false);
       }
@@ -230,6 +265,10 @@ export function SharedListPage() {
       markItemByShareToken({ token, itemId, estado, precioCentimos });
       return;
     }
+    pendingMarksRef.current.set(itemId, {
+      estado,
+      until: Date.now() + 8000,
+    });
     setRemoteShared((prev) => {
       const base = prev ?? localShared;
       if (!base) return prev;
@@ -258,7 +297,18 @@ export function SharedListPage() {
           p_estado: estado,
           p_precio_centimos: precioCentimos ?? null,
         })
-        .then(() => {
+        .then(({ error }) => {
+          if (error) {
+            pendingMarksRef.current.delete(itemId);
+            return;
+          }
+          const current = pendingMarksRef.current.get(itemId);
+          if (current && current.estado === estado) {
+            pendingMarksRef.current.set(itemId, {
+              estado,
+              until: Date.now() + 2000,
+            });
+          }
           broadcastLiveSync("household", shared?.ciclo.hogar_id);
         });
     }
@@ -280,6 +330,11 @@ export function SharedListPage() {
     if (!isSupabaseConfigured && localShared) {
       updateItemNote(targetId, "", trimmedNota);
     } else {
+      const nextNota = trimmedNota || undefined;
+      pendingNotesRef.current.set(targetId, {
+        nota: nextNota,
+        until: Date.now() + 8000,
+      });
       setRemoteShared((prev) => {
         const base = prev ?? localShared;
         if (!base) return prev;
@@ -291,7 +346,7 @@ export function SharedListPage() {
                   ...entry,
                   item: {
                     ...entry.item,
-                    nota: trimmedNota || undefined,
+                    nota: nextNota,
                   },
                 }
               : entry,
@@ -305,7 +360,15 @@ export function SharedListPage() {
             p_cantidad: "",
             p_nota: trimmedNota,
           })
-          .then(() => {
+          .then(({ error }) => {
+            if (error) {
+              pendingNotesRef.current.delete(targetId);
+              return;
+            }
+            pendingNotesRef.current.set(targetId, {
+              nota: nextNota,
+              until: Date.now() + 2000,
+            });
             broadcastLiveSync("household", shared?.ciclo.hogar_id);
           });
       }
