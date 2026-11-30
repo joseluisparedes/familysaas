@@ -88,6 +88,7 @@ export interface ItemCiclo {
   comprado_por?: string;
   fecha_estado: string;
   es_nuevo_en_ruta?: boolean;
+  agregado_por_comprador?: boolean;
 }
 
 export interface PlanSaaS {

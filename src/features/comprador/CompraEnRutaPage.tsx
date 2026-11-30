@@ -3,11 +3,13 @@ import {
   Clock,
   FileDown,
   MapPin,
+  Plus,
   Share2,
   WifiOff,
   XCircle,
 } from "lucide-react";
 import { useMemo, useState } from "react";
+import { BuyerAddProductModal } from "@/components/BuyerAddProductModal";
 import { useHogar } from "@/context/HogarContext";
 import {
   buildWhatsAppCycleText,
@@ -26,6 +28,7 @@ export function CompraEnRutaPage() {
     activeLugarByCiclo,
     startCompraEnLugar,
     markItemComprador,
+    addItemByComprador,
     closeCiclo,
     getLastPriceForProduct,
     online,
@@ -40,6 +43,7 @@ export function CompraEnRutaPage() {
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
   const [qtyDrafts, setQtyDrafts] = useState<Record<string, string>>({});
   const [showCloseModal, setShowCloseModal] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(false);
   const [transferMode, setTransferMode] = useState<"none" | "new" | "existing">(
     "new",
   );
@@ -220,6 +224,14 @@ export function CompraEnRutaPage() {
             </button>
             <button
               type="button"
+              onClick={() => setShowAddModal(true)}
+              className="tap-press inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-brand px-3 text-xs font-bold text-white hover:bg-brand-hover"
+            >
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              Agregar
+            </button>
+            <button
+              type="button"
               onClick={() => setShowCloseModal(true)}
               className="tap-press min-h-10 rounded-xl bg-ink px-3.5 text-xs font-bold text-white"
             >
@@ -274,6 +286,11 @@ export function CompraEnRutaPage() {
                               {it.es_nuevo_en_ruta && (
                                 <span className="ml-2 rounded-full bg-falta px-2 py-0.5 text-[10px] font-bold text-white">
                                   Nuevo
+                                </span>
+                              )}
+                              {it.agregado_por_comprador && (
+                                <span className="ml-2 rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-bold text-brand">
+                                  Agregado por comprador
                                 </span>
                               )}
                             </p>
@@ -470,6 +487,20 @@ export function CompraEnRutaPage() {
           </div>
         </div>
       )}
+      <BuyerAddProductModal
+        open={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        productos={productos}
+        categorias={categorias}
+        existingProductIds={new Set(cycleItems.map((it) => it.producto_id))}
+        onAddProduct={(producto, estado) =>
+          addItemByComprador({
+            cicloId: activeCycle.id,
+            productoId: producto.id,
+            estado,
+          })
+        }
+      />
     </div>
   );
 }

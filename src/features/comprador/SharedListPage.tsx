@@ -7,23 +7,33 @@ import {
   List,
   Lock,
   MessageSquarePlus,
+  Plus,
   ShoppingBag,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { useParams } from "react-router-dom";
+import { BuyerAddProductModal } from "@/components/BuyerAddProductModal";
 import { useHogar } from "@/context/HogarContext";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { broadcastLiveSync, subscribeLiveSync } from "@/lib/supabaseSync";
-import type { Ciclo, EstadoItem, ItemCiclo, Producto } from "@/types/hogar";
+import type { Categoria, Ciclo, EstadoItem, ItemCiclo, Producto } from "@/types/hogar";
 
 export function SharedListPage() {
   const { token = "" } = useParams<{ token: string }>();
-  const { getSharedListByToken, markItemByShareToken, updateItemNote } = useHogar();
+  const {
+    getSharedListByToken,
+    markItemByShareToken,
+    updateItemNote,
+    addItemByShareToken,
+    productos: localProductos,
+    categorias: localCategorias,
+  } = useHogar();
 
   const [onlyPending, setOnlyPending] = useState(false);
   const [lugarFilter, setLugarFilter] = useState("all");
   const [viewMode, setViewMode] = useState<"list" | "cards">("cards");
+  const [showAddModal, setShowAddModal] = useState(false);
   const [editingNoteItem, setEditingNoteItem] = useState<{
     id: string;
     nombre: string;
@@ -42,6 +52,8 @@ export function SharedListPage() {
       lugarOrdenCategorias?: string[];
       lugarOrdenProductos?: string[];
     }>;
+    categorias?: Categoria[];
+    catalogoProductos?: Producto[];
   } | null>(null);
   const [loadingRemote, setLoadingRemote] = useState(false);
 
@@ -309,6 +321,60 @@ export function SharedListPage() {
     );
   };
 
+  const catalogCategorias = shared.categorias ?? localCategorias;
+  const catalogProductos = shared.catalogoProductos ?? localProductos;
+  const existingProductIds = new Set(items.map((entry) => entry.producto.id));
+
+  const handleBuyerAddProduct = (producto: Producto, estado: EstadoItem) => {
+    if (isClosed) return;
+    if (!isSupabaseConfigured && localShared) {
+      addItemByShareToken({ token, productoId: producto.id, estado });
+      return;
+    }
+
+    const cat = catalogCategorias.find((c) => c.id === producto.categoria_id);
+    const optimisticId = `tmp-comp-${Date.now()}`;
+    setRemoteShared((prev) => {
+      const base = prev ?? localShared;
+      if (!base) return prev;
+      if (base.items.some((e) => e.producto.id === producto.id)) return base;
+      return {
+        ...base,
+        items: [
+          ...base.items,
+          {
+            item: {
+              id: optimisticId,
+              hogar_id: base.ciclo.hogar_id,
+              ciclo_id: base.ciclo.id,
+              producto_id: producto.id,
+              solicitado_por: "comprador",
+              estado,
+              fecha_estado: new Date().toISOString(),
+              agregado_por_comprador: true,
+            },
+            producto,
+            categoriaNombre: cat?.nombre ?? "Otros",
+            categoriaOrden: cat?.orden ?? 999,
+          },
+        ],
+      };
+    });
+
+    if (isSupabaseConfigured) {
+      void supabase
+        .rpc("add_shared_item_by_token", {
+          p_token: token,
+          p_producto_id: producto.id,
+          p_estado: estado,
+          p_nota: null,
+        })
+        .then(() => {
+          broadcastLiveSync("household", shared?.ciclo.hogar_id);
+        });
+    }
+  };
+
   return (
     <div className="min-h-screen bg-canvas pb-10 text-ink">
       {/* Cabecera ultra-compacta con barra de avance integrada */}
@@ -381,6 +447,17 @@ export function SharedListPage() {
                   </option>
                 ))}
               </select>
+            )}
+
+            {!isClosed && catalogProductos.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowAddModal(true)}
+                className="tap-press inline-flex min-h-8 items-center gap-1 rounded-lg bg-brand px-2.5 text-xs font-bold text-white hover:bg-brand-hover"
+              >
+                <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                Agregar
+              </button>
             )}
           </div>
 
@@ -491,6 +568,11 @@ export function SharedListPage() {
                       {categoriaNombre}
                       {lugarNombre ? ` · 📍 ${lugarNombre}` : ""}
                     </p>
+                    {item.agregado_por_comprador && (
+                      <span className="mt-1 inline-block rounded-md bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand">
+                        Agregado por comprador
+                      </span>
+                    )}
                     {item.nota && (
                       <p className="mt-1 line-clamp-2 rounded-lg bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink">
                         {item.nota}
@@ -611,6 +693,11 @@ export function SharedListPage() {
                         {categoriaNombre}
                         {lugarNombre ? ` · 📍 ${lugarNombre}` : ""}
                       </p>
+                      {item.agregado_por_comprador && (
+                        <span className="mt-0.5 inline-block rounded-md bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand">
+                          Agregado por comprador
+                        </span>
+                      )}
                       {item.nota && (
                         <p className="mt-1 inline-block rounded-lg bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink">
                           {item.nota}
@@ -751,6 +838,14 @@ export function SharedListPage() {
           </div>
         </div>
       )}
+      <BuyerAddProductModal
+        open={showAddModal}
+        onClose={() => setShowAddModal(false)}
+        productos={catalogProductos}
+        categorias={catalogCategorias}
+        existingProductIds={existingProductIds}
+        onAddProduct={handleBuyerAddProduct}
+      />
     </div>
   );
 }

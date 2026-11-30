@@ -61,6 +61,33 @@ export function QueFaltaPage() {
 
   const requestedCount = cycleItemsMap.size;
 
+  const buyerAddedItems = useMemo(() => {
+    if (!activeCycle) return [];
+    const catMap = new Map(categorias.map((c) => [c.id, c]));
+    const prodMap = new Map(productos.map((p) => [p.id, p]));
+    return itemsCiclo
+      .filter((it) => it.ciclo_id === activeCycle.id && it.agregado_por_comprador)
+      .map((item) => {
+        const producto = prodMap.get(item.producto_id);
+        if (!producto) return null;
+        const cat = catMap.get(producto.categoria_id);
+        return {
+          item,
+          producto,
+          categoriaNombre: cat?.nombre ?? "Otros",
+        };
+      })
+      .filter(
+        (
+          entry,
+        ): entry is {
+          item: (typeof itemsCiclo)[number];
+          producto: (typeof productos)[number];
+          categoriaNombre: string;
+        } => entry !== null,
+      );
+  }, [activeCycle, itemsCiclo, productos, categorias]);
+
   const duplicates = useMemo(
     () => findSimilarProducts(newName, productos),
     [newName, productos],
@@ -212,6 +239,66 @@ export function QueFaltaPage() {
         </div>
       </div>
 
+      {/* Módulo diferencial: productos agregados por el comprador */}
+      {buyerAddedItems.length > 0 && (
+        <section className="rounded-2xl border-2 border-brand/30 bg-brand-soft/40 p-3">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <div>
+              <h2 className="font-display text-sm font-extrabold text-brand">
+                🛒 Agregado por comprador ({buyerAddedItems.length})
+              </h2>
+              <p className="text-[11px] text-ink-muted">
+                Productos sumados durante la compra; también se incluirán al duplicar esta lista.
+              </p>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {buyerAddedItems.map(({ item, producto, categoriaNombre }) => {
+              const isBought = item.estado === "comprado";
+              const isUnavailable = item.estado === "no_encontrado";
+              return (
+                <div
+                  key={item.id}
+                  className="flex items-start gap-2 rounded-xl border border-brand/20 bg-surface p-2"
+                >
+                  <span className="text-xl leading-none" aria-hidden="true">
+                    {producto.icono}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-display text-xs font-bold text-ink">
+                      {producto.nombre}
+                    </p>
+                    <p className="truncate text-[10px] text-ink-muted">
+                      {categoriaNombre} ·{" "}
+                      <span
+                        className={
+                          isBought
+                            ? "font-bold text-comprado"
+                            : isUnavailable
+                              ? "font-bold text-no-encontrado"
+                              : "font-bold text-brand"
+                        }
+                      >
+                        {isBought
+                          ? "Comprado"
+                          : isUnavailable
+                            ? "No hay"
+                            : "En lista"}
+                      </span>
+                    </p>
+                    {item.nota && (
+                      <p className="mt-0.5 truncate text-[10px] font-medium text-ink">
+                        {item.nota}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
       {/* Cuadrícula por categoría */}
       <div className="space-y-6">
         {filteredByCategory.map(({ cat, prods }) => (
@@ -291,6 +378,11 @@ export function QueFaltaPage() {
                       <p className="mt-2 font-display text-sm font-bold leading-snug text-ink">
                         {prod.nombre}
                       </p>
+                      {item?.agregado_por_comprador && (
+                        <span className="mt-0.5 inline-block rounded-md bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand">
+                          Agregado por comprador
+                        </span>
+                      )}
                       {item?.nota ? (
                         <p className="mt-0.5 line-clamp-1 text-[11px] font-semibold text-falta">
                           {item.nota}

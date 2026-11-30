@@ -185,12 +185,26 @@ interface HogarContextValue {
       lugarOrdenCategorias?: string[];
       lugarOrdenProductos?: string[];
     }>;
+    categorias?: Categoria[];
+    catalogoProductos?: Producto[];
   } | null;
   markItemByShareToken: (input: {
     token: string;
     itemId: string;
     estado: EstadoItem;
     precioCentimos?: number;
+  }) => void;
+  addItemByComprador: (input: {
+    cicloId: string;
+    productoId: string;
+    estado?: EstadoItem;
+    nota?: string;
+  }) => void;
+  addItemByShareToken: (input: {
+    token: string;
+    productoId: string;
+    estado?: EstadoItem;
+    nota?: string;
   }) => void;
 
   // Módulo P (Super Admin / Soporte)
@@ -1989,7 +2003,83 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       ciclo,
       hogarNombre: hogar?.nombre ?? "Hogar",
       items: listItems,
+      categorias: categorias
+        .filter((c) => c.hogar_id === ciclo.hogar_id)
+        .sort((a, b) => a.orden - b.orden),
+      catalogoProductos: productos.filter(
+        (p) => p.hogar_id === ciclo.hogar_id && p.activo,
+      ),
     };
+  };
+
+  const addItemByComprador = (input: {
+    cicloId: string;
+    productoId: string;
+    estado?: EstadoItem;
+    nota?: string;
+  }) => {
+    const ciclo = ciclos.find((c) => c.id === input.cicloId);
+    if (!ciclo || ciclo.estado === "cerrado") return;
+    const exists = itemsCiclo.some(
+      (it) => it.ciclo_id === ciclo.id && it.producto_id === input.productoId,
+    );
+    if (exists) return;
+
+    const now = new Date().toISOString();
+    const estado: EstadoItem = input.estado ?? "pendiente_de_comprar";
+    const nuevo: ItemCiclo = {
+      id: `it-comp-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      hogar_id: ciclo.hogar_id,
+      ciclo_id: ciclo.id,
+      producto_id: input.productoId,
+      solicitado_por: session.usuario?.id ?? "u-comp",
+      nota: input.nota?.trim() || undefined,
+      estado,
+      comprado_por: estado === "comprado" ? (session.usuario?.id ?? "u-comp") : undefined,
+      fecha_estado: now,
+      agregado_por_comprador: true,
+    };
+
+    if (ciclo.estado === "abierto") {
+      setCiclos((prev) =>
+        prev.map((c) =>
+          c.id === ciclo.id ? { ...c, estado: "en_compra" } : c,
+        ),
+      );
+    }
+    setItemsCiclo((prev) => [...prev, nuevo]);
+    setProductos((prev) =>
+      prev.map((p) =>
+        p.id === input.productoId ? { ...p, uso_count: p.uso_count + 1 } : p,
+      ),
+    );
+    syncRpc(
+      "add_shared_item_by_token",
+      {
+        p_token: ciclo.share_token,
+        p_producto_id: input.productoId,
+        p_estado: estado,
+        p_nota: input.nota?.trim() || null,
+      },
+      "household",
+      ciclo.hogar_id,
+    );
+  };
+
+  const addItemByShareToken = (input: {
+    token: string;
+    productoId: string;
+    estado?: EstadoItem;
+    nota?: string;
+  }) => {
+    const ciclo = ciclos.find((c) => c.share_token === input.token);
+    if (!ciclo) return;
+    addItemByComprador({
+      cicloId: ciclo.id,
+      productoId: input.productoId,
+      estado: input.estado,
+      nota: input.nota,
+    });
   };
 
   const markItemByShareToken = (input: {
@@ -2401,6 +2491,8 @@ export function HogarProvider({ children }: { children: ReactNode }) {
         getLastPriceForProduct,
         getSharedListByToken,
         markItemByShareToken,
+        addItemByComprador,
+        addItemByShareToken,
         hogares,
         allUsuarios: usuarios,
         planes,
