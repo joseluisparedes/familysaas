@@ -29,6 +29,7 @@ export function CompraEnRutaPage() {
     startCompraEnLugar,
     markItemComprador,
     addItemByComprador,
+    addProducto,
     closeCiclo,
     getLastPriceForProduct,
     online,
@@ -500,6 +501,14 @@ export function CompraEnRutaPage() {
             estado,
           })
         }
+        onCreateAndAddProduct={(input, estado) => {
+          const created = addProducto(input);
+          addItemByComprador({
+            cicloId: activeCycle.id,
+            productoId: created.id,
+            estado,
+          });
+        }}
       />
     </div>
   );

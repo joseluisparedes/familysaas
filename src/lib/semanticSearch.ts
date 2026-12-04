@@ -5,16 +5,132 @@ import type { Categoria, Producto } from "@/types/hogar";
  * para encontrar productos aunque el usuario busque por sinónimo, uso o grupo.
  */
 const SEMANTIC_GROUPS: string[][] = [
-  ["lacteos", "leche", "yogur", "yogurt", "queso", "mantequilla", "crema", "desayuno"],
-  ["proteina", "proteinas", "carne", "pollo", "pechuga", "res", "bisteck", "molida", "cerdo", "chuleta", "pescado", "atun", "huevo", "huevos"],
-  ["fruta", "frutas", "platano", "manzana", "naranja", "mandarina", "pera", "fresa", "papaya", "sandia", "pina", "arandanos", "aguacate", "palta"],
-  ["verdura", "verduras", "vegetal", "vegetales", "ensalada", "tomate", "cebolla", "zanahoria", "limon", "ajo", "cilantro", "culantro", "pimiento", "aji"],
+  [
+    "lacteos",
+    "leche",
+    "yogur",
+    "yogurt",
+    "queso",
+    "mantequilla",
+    "crema",
+    "desayuno",
+  ],
+  [
+    "proteina",
+    "proteinas",
+    "carne",
+    "pollo",
+    "pechuga",
+    "res",
+    "bisteck",
+    "molida",
+    "cerdo",
+    "chuleta",
+    "pescado",
+    "atun",
+    "huevo",
+    "huevos",
+  ],
+  [
+    "fruta",
+    "frutas",
+    "platano",
+    "manzana",
+    "naranja",
+    "mandarina",
+    "pera",
+    "fresa",
+    "papaya",
+    "sandia",
+    "pina",
+    "arandanos",
+    "aguacate",
+    "palta",
+  ],
+  [
+    "verdura",
+    "verduras",
+    "vegetal",
+    "vegetales",
+    "ensalada",
+    "tomate",
+    "cebolla",
+    "zanahoria",
+    "limon",
+    "ajo",
+    "cilantro",
+    "culantro",
+    "pimiento",
+    "aji",
+  ],
   ["tuberculo", "tuberculos", "papa", "camote", "yuca", "olluco"],
-  ["abarrotes", "despensa", "arroz", "azucar", "aceite", "fideos", "pasta", "sal", "harina", "menestra", "lenteja"],
-  ["bebida", "bebidas", "agua", "gaseosa", "jugo", "frugos", "refresco", "te", "infusion", "manzanilla", "boldo", "coca", "inca", "emoliente", "linaza"],
-  ["limpieza", "aseo hogar", "detergente", "lejia", "cloro", "lavavajillas", "desinfectante", "limpiador", "piso", "bolsa", "basura", "esponja"],
-  ["higiene", "aseo personal", "bano", "shampoo", "champu", "acondicionador", "jabon", "papel higienico", "papel toalla", "pasta dental", "cepillo"],
-  ["snack", "snacks", "lonchera", "galleta", "galletas", "cancha", "dulce", "postre"],
+  [
+    "abarrotes",
+    "despensa",
+    "arroz",
+    "azucar",
+    "aceite",
+    "fideos",
+    "pasta",
+    "sal",
+    "harina",
+    "menestra",
+    "lenteja",
+  ],
+  [
+    "bebida",
+    "bebidas",
+    "agua",
+    "gaseosa",
+    "jugo",
+    "frugos",
+    "refresco",
+    "te",
+    "infusion",
+    "manzanilla",
+    "boldo",
+    "coca",
+    "inca",
+    "emoliente",
+    "linaza",
+  ],
+  [
+    "limpieza",
+    "aseo hogar",
+    "detergente",
+    "lejia",
+    "cloro",
+    "lavavajillas",
+    "desinfectante",
+    "limpiador",
+    "piso",
+    "bolsa",
+    "basura",
+    "esponja",
+  ],
+  [
+    "higiene",
+    "aseo personal",
+    "bano",
+    "shampoo",
+    "champu",
+    "acondicionador",
+    "jabon",
+    "papel higienico",
+    "papel toalla",
+    "pasta dental",
+    "cepillo",
+  ],
+  [
+    "snack",
+    "snacks",
+    "lonchera",
+    "galleta",
+    "galletas",
+    "cancha",
+    "dulce",
+    "postre",
+  ],
   ["panaderia", "pan", "molde", "tostada", "desayuno", "jamon", "mixto"],
 ];
 
@@ -55,7 +171,11 @@ function editDistanceAtMostOne(a: string, b: string): boolean {
 function expandSemanticTerms(token: string): string[] {
   const expanded = new Set<string>([token]);
   for (const group of SEMANTIC_GROUPS) {
-    if (group.some((term) => term === token || (token.length >= 4 && term.includes(token)))) {
+    if (
+      group.some(
+        (term) => term === token || (token.length >= 4 && term.includes(token)),
+      )
+    ) {
       for (const term of group) {
         expanded.add(term);
       }
@@ -69,6 +189,63 @@ export interface SemanticProductResult {
   categoriaNombre: string;
   categoriaIcono: string;
   score: number;
+}
+
+/**
+ * Evalúa si un texto (nombre, categoría, unidad y textos extra como nota o lugar)
+ * coincide semánticamente con la consulta, ignorando tildes y tolerando sinónimos/typos.
+ */
+export function matchesSemanticText(input: {
+  query: string;
+  nombre: string;
+  categoriaNombre?: string;
+  unidad?: string;
+  extraTexts?: Array<string | undefined>;
+}): boolean {
+  const normalizedQuery = normalizeSemanticText(input.query);
+  if (!normalizedQuery) return true;
+  const tokens = normalizedQuery.split(" ");
+
+  const normName = normalizeSemanticText(input.nombre);
+  const normCat = normalizeSemanticText(input.categoriaNombre ?? "");
+  const normUnit = normalizeSemanticText(input.unidad ?? "");
+  const normExtras = (input.extraTexts ?? [])
+    .map((t) => normalizeSemanticText(t ?? ""))
+    .filter(Boolean);
+  const haystackWords = [normName, normCat, normUnit, ...normExtras]
+    .join(" ")
+    .split(" ")
+    .filter(Boolean);
+
+  for (const token of tokens) {
+    if (
+      normName.includes(token) ||
+      normCat.includes(token) ||
+      normUnit.includes(token) ||
+      normExtras.some((e) => e.includes(token))
+    ) {
+      continue;
+    }
+
+    const synonyms = expandSemanticTerms(token);
+    const matchedSynonym = synonyms.some(
+      (syn) =>
+        normName.includes(syn) ||
+        normCat.includes(syn) ||
+        normExtras.some((e) => e.includes(syn)),
+    );
+    const matchedFuzzy =
+      token.length >= 4 &&
+      haystackWords.some(
+        (w) => w.length >= 4 && editDistanceAtMostOne(token, w),
+      );
+
+    if (!matchedSynonym && !matchedFuzzy) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 /**
@@ -90,7 +267,11 @@ export function semanticSearchProducts(input: {
 
   for (const prod of productos) {
     if (!prod.activo) continue;
-    if (categoriaId && categoriaId !== "all" && prod.categoria_id !== categoriaId) {
+    if (
+      categoriaId &&
+      categoriaId !== "all" &&
+      prod.categoria_id !== categoriaId
+    ) {
       continue;
     }
 
@@ -133,7 +314,9 @@ export function semanticSearchProducts(input: {
         );
         const matchedFuzzy =
           token.length >= 4 &&
-          haystackWords.some((w) => w.length >= 4 && editDistanceAtMostOne(token, w));
+          haystackWords.some(
+            (w) => w.length >= 4 && editDistanceAtMostOne(token, w),
+          );
 
         if (matchedSynonym) {
           totalScore += 20;

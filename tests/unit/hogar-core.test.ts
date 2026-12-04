@@ -3,8 +3,17 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { findSimilarProducts } from "@/lib/duplicateCheck";
 import { buildWhatsAppCycleText, formatPen } from "@/lib/exportCycle";
-import { semanticSearchProducts } from "@/lib/semanticSearch";
-import type { Categoria, Ciclo, ItemCiclo, LugarCompra, Producto } from "@/types/hogar";
+import {
+  matchesSemanticText,
+  semanticSearchProducts,
+} from "@/lib/semanticSearch";
+import type {
+  Categoria,
+  Ciclo,
+  ItemCiclo,
+  LugarCompra,
+  Producto,
+} from "@/types/hogar";
 
 describe("Hogar core utilities", () => {
   it("detecta posibles productos duplicados ignorando tildes y mayúsculas", () => {
@@ -133,6 +142,30 @@ describe("Hogar core utilities", () => {
       categoriaId: "c2",
     });
     expect(byCategory.map((r) => r.producto.id)).toEqual(["p2"]);
+
+    expect(
+      matchesSemanticText({
+        query: "guarana",
+        nombre: "Guaraná chica",
+        categoriaNombre: "Máquina expendedora",
+      }),
+    ).toBe(true);
+
+    expect(
+      matchesSemanticText({
+        query: "guaraná bebida",
+        nombre: "Guaraná chica",
+        categoriaNombre: "Bebidas",
+      }),
+    ).toBe(true);
+
+    expect(
+      matchesSemanticText({
+        query: "azucar",
+        nombre: "Agua sin gas",
+        extraTexts: ["sin azúcar"],
+      }),
+    ).toBe(true);
   });
 
   it("incluye RPC add_shared_item_by_token y columna agregado_por_comprador en SQL", () => {

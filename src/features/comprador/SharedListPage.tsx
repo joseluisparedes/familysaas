@@ -8,16 +8,28 @@ import {
   Lock,
   MessageSquarePlus,
   Plus,
+  Search,
   ShoppingBag,
   X,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
-import { BuyerAddProductModal } from "@/components/BuyerAddProductModal";
+import {
+  BuyerAddProductModal,
+  type NewBuyerProductInput,
+} from "@/components/BuyerAddProductModal";
 import { useHogar } from "@/context/HogarContext";
+import { findDuplicateByName } from "@/lib/duplicateCheck";
+import { matchesSemanticText } from "@/lib/semanticSearch";
 import { isSupabaseConfigured, supabase } from "@/lib/supabase";
 import { broadcastLiveSync, subscribeLiveSync } from "@/lib/supabaseSync";
-import type { Categoria, Ciclo, EstadoItem, ItemCiclo, Producto } from "@/types/hogar";
+import type {
+  Categoria,
+  Ciclo,
+  EstadoItem,
+  ItemCiclo,
+  Producto,
+} from "@/types/hogar";
 
 export function SharedListPage() {
   const { token = "" } = useParams<{ token: string }>();
@@ -26,6 +38,7 @@ export function SharedListPage() {
     markItemByShareToken,
     updateItemNote,
     addItemByShareToken,
+    addProducto,
     closeCiclo,
     productos: localProductos,
     categorias: localCategorias,
@@ -33,6 +46,7 @@ export function SharedListPage() {
 
   const [onlyPending, setOnlyPending] = useState(false);
   const [lugarFilter, setLugarFilter] = useState("all");
+  const [listSearch, setListSearch] = useState("");
   const [viewMode, setViewMode] = useState<"list" | "cards">("cards");
   const [showAddModal, setShowAddModal] = useState(false);
   const [showCloseModal, setShowCloseModal] = useState(false);
@@ -104,7 +118,9 @@ export function SharedListPage() {
                   ...entry,
                   item: {
                     ...entry.item,
-                    estado: pendingMark ? pendingMark.estado : entry.item.estado,
+                    estado: pendingMark
+                      ? pendingMark.estado
+                      : entry.item.estado,
                     nota: pendingNote ? pendingNote.nota : entry.item.nota,
                   },
                 };
@@ -143,7 +159,13 @@ export function SharedListPage() {
 
   const summary = useMemo(() => {
     if (!shared) {
-      return { total: 0, comprados: 0, noDisponibles: 0, pendientes: 0, gastoCentimos: 0 };
+      return {
+        total: 0,
+        comprados: 0,
+        noDisponibles: 0,
+        pendientes: 0,
+        gastoCentimos: 0,
+      };
     }
     let comprados = 0;
     let noDisponibles = 0;
@@ -201,7 +223,9 @@ export function SharedListPage() {
   const isClosed = ciclo.estado === "cerrado";
   const progressPct =
     summary.total > 0
-      ? Math.round(((summary.comprados + summary.noDisponibles) / summary.total) * 100)
+      ? Math.round(
+          ((summary.comprados + summary.noDisponibles) / summary.total) * 100,
+        )
       : 0;
 
   const availableLugares = useMemo(() => {
@@ -214,12 +238,30 @@ export function SharedListPage() {
   }, [shared]);
 
   const visibleItems = useMemo(() => {
-    const filtered = items.filter(({ item, lugarNombre }) => {
-      if (onlyPending && item.estado !== "pendiente_de_comprar") return false;
-      if (lugarFilter !== "all" && (lugarNombre ?? "Sin lugar") !== lugarFilter)
-        return false;
-      return true;
-    });
+    const trimmedSearch = listSearch.trim();
+    const filtered = items.filter(
+      ({ item, producto, categoriaNombre, lugarNombre }) => {
+        if (onlyPending && item.estado !== "pendiente_de_comprar") return false;
+        if (
+          lugarFilter !== "all" &&
+          (lugarNombre ?? "Sin lugar") !== lugarFilter
+        )
+          return false;
+        if (
+          trimmedSearch &&
+          !matchesSemanticText({
+            query: trimmedSearch,
+            nombre: producto.nombre,
+            categoriaNombre,
+            unidad: producto.unidad_defecto,
+            extraTexts: [item.nota, lugarNombre],
+          })
+        ) {
+          return false;
+        }
+        return true;
+      },
+    );
 
     const getRouteRank = (entry: (typeof filtered)[number]) => {
       const customOrder = entry.lugarOrdenCategorias ?? [];
@@ -257,7 +299,7 @@ export function SharedListPage() {
       if (prodDiff !== 0) return prodDiff;
       return a.producto.nombre.localeCompare(b.producto.nombre);
     });
-  }, [items, onlyPending, lugarFilter]);
+  }, [items, onlyPending, lugarFilter, listSearch]);
 
   const applyRemoteOrLocalMark = (
     itemId: string,
@@ -284,8 +326,7 @@ export function SharedListPage() {
                 item: {
                   ...entry.item,
                   estado,
-                  precio_centimos:
-                    precioCentimos ?? entry.item.precio_centimos,
+                  precio_centimos: precioCentimos ?? entry.item.precio_centimos,
                 },
               }
             : entry,
@@ -379,7 +420,10 @@ export function SharedListPage() {
     setEditingNoteItem(null);
   };
 
-  const handleMarkUnavailable = (itemId: string, currentlyUnavailable: boolean) => {
+  const handleMarkUnavailable = (
+    itemId: string,
+    currentlyUnavailable: boolean,
+  ) => {
     if (isClosed) return;
     applyRemoteOrLocalMark(
       itemId,
@@ -441,6 +485,108 @@ export function SharedListPage() {
     }
   };
 
+  const handleBuyerCreateAndAddProduct = async (
+    input: NewBuyerProductInput,
+    estado: EstadoItem,
+  ) => {
+    if (isClosed) return;
+
+    const existing = findDuplicateByName(
+      input.nombre,
+      catalogProductos.filter((p) => p.activo),
+    );
+    if (existing) {
+      handleBuyerAddProduct(existing, estado);
+      return;
+    }
+
+    if (!isSupabaseConfigured && localShared) {
+      const created = addProducto({
+        nombre: input.nombre,
+        categoriaId: input.categoriaId,
+        icono: input.icono,
+        unidad: input.unidad,
+      });
+      addItemByShareToken({ token, productoId: created.id, estado });
+      return;
+    }
+
+    const cat = catalogCategorias.find((c) => c.id === input.categoriaId);
+    const tmpProdId = `tmp-prod-${Date.now()}`;
+    const tmpItemId = `tmp-comp-${Date.now()}`;
+    const hogarId = shared.ciclo.hogar_id;
+
+    const optimisticProducto: Producto = {
+      id: tmpProdId,
+      hogar_id: hogarId,
+      categoria_id: input.categoriaId,
+      nombre: input.nombre.trim(),
+      icono: input.icono || "📦",
+      unidad_defecto: input.unidad.trim() || "unidad",
+      uso_count: 1,
+      activo: true,
+    };
+
+    setRemoteShared((prev) => {
+      const base = prev ?? localShared;
+      if (!base) return prev;
+      return {
+        ...base,
+        catalogoProductos: [
+          optimisticProducto,
+          ...(base.catalogoProductos ?? []),
+        ],
+        items: [
+          ...base.items,
+          {
+            item: {
+              id: tmpItemId,
+              hogar_id: base.ciclo.hogar_id,
+              ciclo_id: base.ciclo.id,
+              producto_id: tmpProdId,
+              solicitado_por: "comprador",
+              estado,
+              fecha_estado: new Date().toISOString(),
+              agregado_por_comprador: true,
+            },
+            producto: optimisticProducto,
+            categoriaNombre: cat?.nombre ?? "Otros",
+            categoriaOrden: cat?.orden ?? 999,
+          },
+        ],
+      };
+    });
+
+    if (isSupabaseConfigured) {
+      const { data: prodRes } = await supabase.rpc("upsert_producto", {
+        p_id: null,
+        p_hogar_id: hogarId,
+        p_categoria_id: input.categoriaId,
+        p_nombre: optimisticProducto.nombre,
+        p_icono: optimisticProducto.icono,
+        p_unidad: optimisticProducto.unidad_defecto,
+        p_lugar_id: null,
+      });
+      const createdId = (prodRes as { ok?: boolean; id?: string } | null)?.id;
+      if (createdId) {
+        await supabase.rpc("add_shared_item_by_token", {
+          p_token: token,
+          p_producto_id: createdId,
+          p_estado: estado,
+          p_nota: null,
+        });
+        broadcastLiveSync("household", hogarId);
+        const { data: refreshed } = await supabase.rpc(
+          "get_shared_list_by_token",
+          { p_token: token },
+        );
+        if (refreshed) {
+          setRemoteShared(refreshed as NonNullable<typeof remoteShared>);
+        }
+      }
+    }
+  };
+
   const handleCloseSharedList = () => {
     if (isClosed) return;
     if (!isSupabaseConfigured && localShared) {
@@ -482,7 +628,10 @@ export function SharedListPage() {
       <header className="sticky top-0 z-20 border-b border-border-subtle bg-surface/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-3 py-2">
           <div className="flex min-w-0 items-center gap-1.5">
-            <ShoppingBag className="h-4 w-4 shrink-0 text-brand" aria-hidden="true" />
+            <ShoppingBag
+              className="h-4 w-4 shrink-0 text-brand"
+              aria-hidden="true"
+            />
             <h1 className="truncate font-display text-base font-extrabold text-ink">
               {ciclo.nombre}
             </h1>
@@ -490,7 +639,9 @@ export function SharedListPage() {
           <div className="flex shrink-0 items-center gap-2 text-[11px] font-bold">
             <span className="text-comprado">{summary.comprados}✓</span>
             {summary.noDisponibles > 0 && (
-              <span className="text-no-encontrado">{summary.noDisponibles}✕</span>
+              <span className="text-no-encontrado">
+                {summary.noDisponibles}✕
+              </span>
             )}
             <span className="rounded-lg bg-brand-soft px-2 py-0.5 font-display text-xs font-extrabold text-brand tabular-nums-pen">
               {summary.comprados}/{summary.total}
@@ -531,7 +682,9 @@ export function SharedListPage() {
                   : "border border-border-subtle bg-surface text-ink-muted"
               }`}
             >
-              {onlyPending ? `Faltantes (${summary.pendientes})` : `Faltan ${summary.pendientes}`}
+              {onlyPending
+                ? `Faltantes (${summary.pendientes})`
+                : `Faltan ${summary.pendientes}`}
             </button>
 
             {availableLugares.length > 1 && (
@@ -550,7 +703,7 @@ export function SharedListPage() {
               </select>
             )}
 
-            {!isClosed && catalogProductos.length > 0 && (
+            {!isClosed && (
               <button
                 type="button"
                 onClick={() => setShowAddModal(true)}
@@ -609,6 +762,34 @@ export function SharedListPage() {
           </div>
         </div>
 
+        {/* Buscador semántico sutil sobre la lista */}
+        {items.length > 0 && (
+          <div className="relative">
+            <Search
+              className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted/70"
+              aria-hidden="true"
+            />
+            <input
+              type="search"
+              value={listSearch}
+              onChange={(e) => setListSearch(e.target.value)}
+              placeholder="Buscar en la lista (ej. agua, limon, bebidas...)"
+              aria-label="Buscar producto en la lista"
+              className="h-9 w-full rounded-xl border border-border-subtle/80 bg-surface/80 pr-8 pl-8 text-xs text-ink placeholder:text-ink-muted/70 focus:border-brand focus:bg-surface focus:outline-none"
+            />
+            {listSearch && (
+              <button
+                type="button"
+                onClick={() => setListSearch("")}
+                aria-label="Limpiar búsqueda"
+                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-0.5 text-ink-muted hover:text-ink"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        )}
+
         {/* Lista de productos para marcar con 1 toque */}
         {visibleItems.length === 0 ? (
           <div className="rounded-2xl border border-border-subtle bg-surface p-8 text-center">
@@ -619,278 +800,307 @@ export function SharedListPage() {
             <p className="mt-2 font-display text-base font-bold text-ink">
               {items.length === 0
                 ? "Aún no hay productos en esta lista"
-                : "¡No queda nada pendiente!"}
+                : listSearch.trim()
+                  ? `Sin resultados para "${listSearch.trim()}"`
+                  : "¡No queda nada pendiente!"}
             </p>
             <p className="mt-1 text-xs text-ink-muted">
-              El dueño ya puede ver el estado actualizado en su pantalla.
+              {listSearch.trim()
+                ? "Prueba con otro término o limpia el buscador."
+                : "El dueño ya puede ver el estado actualizado en su pantalla."}
             </p>
+            {listSearch.trim() && (
+              <button
+                type="button"
+                onClick={() => setListSearch("")}
+                className="mt-3 rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 text-xs font-bold text-ink hover:bg-surface-subtle"
+              >
+                Limpiar búsqueda
+              </button>
+            )}
           </div>
         ) : viewMode === "cards" ? (
           <ul className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-            {visibleItems.map(({ item, producto, categoriaNombre, lugarNombre }) => {
-              const isBought = item.estado === "comprado";
-              const isUnavailable = item.estado === "no_encontrado";
+            {visibleItems.map(
+              ({ item, producto, categoriaNombre, lugarNombre }) => {
+                const isBought = item.estado === "comprado";
+                const isUnavailable = item.estado === "no_encontrado";
 
-              return (
-                <li
-                  key={item.id}
-                  className={`flex flex-col justify-between rounded-2xl p-2.5 transition-colors ${
-                    isBought
-                      ? "border-2 border-comprado bg-comprado-soft"
-                      : isUnavailable
-                        ? "border-2 border-no-encontrado/50 bg-no-encontrado-soft"
-                        : "border border-border-subtle bg-surface"
-                  }`}
-                >
-                  <div>
-                    <div className="flex items-start justify-between gap-1.5">
-                      <span
-                        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xl ${
-                          isBought || isUnavailable ? "bg-white/80" : "bg-canvas"
-                        }`}
-                        aria-hidden="true"
-                      >
-                        {producto.icono}
-                      </span>
-                      {isBought ? (
-                        <span className="inline-flex items-center gap-0.5 rounded-full bg-comprado px-2 py-0.5 text-[10px] font-bold text-white">
-                          <Check className="h-3 w-3" aria-hidden="true" />
-                          Listo
+                return (
+                  <li
+                    key={item.id}
+                    className={`flex flex-col justify-between rounded-2xl p-2.5 transition-colors ${
+                      isBought
+                        ? "border-2 border-comprado bg-comprado-soft"
+                        : isUnavailable
+                          ? "border-2 border-no-encontrado/50 bg-no-encontrado-soft"
+                          : "border border-border-subtle bg-surface"
+                    }`}
+                  >
+                    <div>
+                      <div className="flex items-start justify-between gap-1.5">
+                        <span
+                          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl text-xl ${
+                            isBought || isUnavailable
+                              ? "bg-white/80"
+                              : "bg-canvas"
+                          }`}
+                          aria-hidden="true"
+                        >
+                          {producto.icono}
                         </span>
-                      ) : isUnavailable ? (
-                        <span className="inline-flex items-center gap-0.5 rounded-full bg-no-encontrado px-2 py-0.5 text-[10px] font-bold text-white">
-                          <X className="h-3 w-3" aria-hidden="true" />
-                          No hay
-                        </span>
-                      ) : null}
-                    </div>
+                        {isBought ? (
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-comprado px-2 py-0.5 text-[10px] font-bold text-white">
+                            <Check className="h-3 w-3" aria-hidden="true" />
+                            Listo
+                          </span>
+                        ) : isUnavailable ? (
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-no-encontrado px-2 py-0.5 text-[10px] font-bold text-white">
+                            <X className="h-3 w-3" aria-hidden="true" />
+                            No hay
+                          </span>
+                        ) : null}
+                      </div>
 
-                    <p
-                      className={`mt-2 font-display text-sm font-extrabold leading-snug ${
-                        isBought
-                          ? "text-comprado line-through opacity-80"
-                          : isUnavailable
-                            ? "text-no-encontrado line-through opacity-80"
-                            : "text-ink"
-                      }`}
-                    >
-                      {producto.nombre}
-                    </p>
-                    <p className="mt-0.5 truncate text-[11px] text-ink-muted">
-                      {categoriaNombre}
-                      {lugarNombre ? ` · 📍 ${lugarNombre}` : ""}
-                    </p>
-                    {item.agregado_por_comprador && (
-                      <span className="mt-1 inline-block rounded-md bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand">
-                        Agregado por comprador
-                      </span>
-                    )}
-                    {item.nota && (
-                      <p className="mt-1 line-clamp-2 rounded-lg bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink">
-                        {item.nota}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="mt-2.5 flex items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={isClosed}
-                      onClick={() => handleToggleBought(item.id, isBought)}
-                      aria-label={
-                        isBought
-                          ? `Deshacer compra de ${producto.nombre}`
-                          : `Marcar ${producto.nombre} como comprado`
-                      }
-                      title={isBought ? "Deshacer compra" : "Comprado"}
-                      className={`tap-press flex min-h-10 flex-1 items-center justify-center rounded-xl text-sm font-bold disabled:opacity-60 ${
-                        isBought
-                          ? "border border-comprado/40 bg-white text-comprado hover:bg-white/80"
-                          : "bg-brand text-white hover:bg-brand-hover"
-                      }`}
-                    >
-                      <Check className="h-4 w-4" aria-hidden="true" />
-                    </button>
-
-                    {!isBought && (
-                      <button
-                        type="button"
-                        disabled={isClosed}
-                        onClick={() =>
-                          handleMarkUnavailable(item.id, isUnavailable)
-                        }
-                        aria-label={
-                          isUnavailable
-                            ? `Deshacer no hay para ${producto.nombre}`
-                            : `Marcar ${producto.nombre} como no hay`
-                        }
-                        title={isUnavailable ? "Deshacer" : "No hay"}
-                        className={`tap-press flex min-h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold disabled:opacity-60 ${
-                          isUnavailable
-                            ? "border border-no-encontrado/50 bg-white text-no-encontrado"
-                            : "border border-border-subtle bg-canvas text-ink-muted hover:border-no-encontrado/40 hover:text-no-encontrado"
-                        }`}
-                      >
-                        <X className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    )}
-
-                    {!isClosed && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setEditingNoteItem({
-                            id: item.id,
-                            nombre: producto.nombre,
-                            nota: item.nota ?? "",
-                          })
-                        }
-                        aria-label={
-                          item.nota
-                            ? `Editar observación de ${producto.nombre}`
-                            : `Agregar observación a ${producto.nombre}`
-                        }
-                        title={item.nota ? "Editar observación" : "Observación"}
-                        className={`tap-press flex min-h-10 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors ${
-                          item.nota
-                            ? "border-brand/40 bg-brand-soft text-brand"
-                            : "border-border-subtle bg-canvas text-ink-muted hover:text-ink"
-                        }`}
-                      >
-                        <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
-                      </button>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        ) : (
-          <ul className="space-y-2">
-            {visibleItems.map(({ item, producto, categoriaNombre, lugarNombre }) => {
-              const isBought = item.estado === "comprado";
-              const isUnavailable = item.estado === "no_encontrado";
-
-              return (
-                <li
-                  key={item.id}
-                  className={`flex items-center justify-between gap-2.5 rounded-2xl border p-3 transition-colors ${
-                    isBought
-                      ? "border-comprado/40 bg-comprado-soft/60"
-                      : isUnavailable
-                        ? "border-no-encontrado/30 bg-no-encontrado-soft/60"
-                        : "border-border-subtle bg-surface"
-                  }`}
-                >
-                  <div className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-canvas text-xl"
-                      aria-hidden="true"
-                    >
-                      {producto.icono}
-                    </span>
-                    <div className="min-w-0">
                       <p
-                        className={`truncate font-display text-sm font-extrabold ${
+                        className={`mt-2 font-display text-sm font-extrabold leading-snug ${
                           isBought
-                            ? "text-comprado line-through"
+                            ? "text-comprado line-through opacity-80"
                             : isUnavailable
-                              ? "text-no-encontrado line-through"
+                              ? "text-no-encontrado line-through opacity-80"
                               : "text-ink"
                         }`}
                       >
                         {producto.nombre}
                       </p>
-                      <p className="truncate text-[11px] text-ink-muted">
+                      <p className="mt-0.5 truncate text-[11px] text-ink-muted">
                         {categoriaNombre}
                         {lugarNombre ? ` · 📍 ${lugarNombre}` : ""}
                       </p>
                       {item.agregado_por_comprador && (
-                        <span className="mt-0.5 inline-block rounded-md bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand">
+                        <span className="mt-1 inline-block rounded-md bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand">
                           Agregado por comprador
                         </span>
                       )}
                       {item.nota && (
-                        <p className="mt-1 inline-block rounded-lg bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink">
+                        <p className="mt-1 line-clamp-2 rounded-lg bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink">
                           {item.nota}
                         </p>
                       )}
                     </div>
-                  </div>
 
-                  {/* Botones compactos de acción rápida */}
-                  <div className="flex shrink-0 items-center gap-1.5">
-                    <button
-                      type="button"
-                      disabled={isClosed}
-                      onClick={() => handleToggleBought(item.id, isBought)}
-                      aria-label={
-                        isBought
-                          ? `Deshacer compra de ${producto.nombre}`
-                          : `Marcar ${producto.nombre} como comprado`
-                      }
-                      title={isBought ? "Deshacer compra" : "Comprado"}
-                      className={`tap-press flex h-10 w-11 items-center justify-center rounded-xl text-sm font-bold disabled:opacity-60 ${
-                        isBought
-                          ? "bg-comprado text-white"
-                          : "bg-brand text-white hover:bg-brand-hover"
-                      }`}
-                    >
-                      <Check className="h-4 w-4" aria-hidden="true" />
-                    </button>
-
-                    {!isBought && (
+                    <div className="mt-2.5 flex items-center gap-1.5">
                       <button
                         type="button"
                         disabled={isClosed}
-                        onClick={() =>
-                          handleMarkUnavailable(item.id, isUnavailable)
-                        }
+                        onClick={() => handleToggleBought(item.id, isBought)}
                         aria-label={
-                          isUnavailable
-                            ? `Deshacer no hay para ${producto.nombre}`
-                            : `Marcar ${producto.nombre} como no hay`
+                          isBought
+                            ? `Deshacer compra de ${producto.nombre}`
+                            : `Marcar ${producto.nombre} como comprado`
                         }
-                        title={isUnavailable ? "Deshacer" : "No hay"}
-                        className={`tap-press flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold disabled:opacity-60 ${
-                          isUnavailable
-                            ? "bg-no-encontrado text-white"
-                            : "border border-border-subtle bg-canvas text-ink-muted hover:border-no-encontrado/40 hover:text-no-encontrado"
+                        title={isBought ? "Deshacer compra" : "Comprado"}
+                        className={`tap-press flex min-h-10 flex-1 items-center justify-center rounded-xl text-sm font-bold disabled:opacity-60 ${
+                          isBought
+                            ? "border border-comprado/40 bg-white text-comprado hover:bg-white/80"
+                            : "bg-brand text-white hover:bg-brand-hover"
                         }`}
                       >
-                        <X className="h-4 w-4" aria-hidden="true" />
+                        <Check className="h-4 w-4" aria-hidden="true" />
                       </button>
-                    )}
 
-                    {!isClosed && (
+                      {!isBought && (
+                        <button
+                          type="button"
+                          disabled={isClosed}
+                          onClick={() =>
+                            handleMarkUnavailable(item.id, isUnavailable)
+                          }
+                          aria-label={
+                            isUnavailable
+                              ? `Deshacer no hay para ${producto.nombre}`
+                              : `Marcar ${producto.nombre} como no hay`
+                          }
+                          title={isUnavailable ? "Deshacer" : "No hay"}
+                          className={`tap-press flex min-h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold disabled:opacity-60 ${
+                            isUnavailable
+                              ? "border border-no-encontrado/50 bg-white text-no-encontrado"
+                              : "border border-border-subtle bg-canvas text-ink-muted hover:border-no-encontrado/40 hover:text-no-encontrado"
+                          }`}
+                        >
+                          <X className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      )}
+
+                      {!isClosed && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditingNoteItem({
+                              id: item.id,
+                              nombre: producto.nombre,
+                              nota: item.nota ?? "",
+                            })
+                          }
+                          aria-label={
+                            item.nota
+                              ? `Editar observación de ${producto.nombre}`
+                              : `Agregar observación a ${producto.nombre}`
+                          }
+                          title={
+                            item.nota ? "Editar observación" : "Observación"
+                          }
+                          className={`tap-press flex min-h-10 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors ${
+                            item.nota
+                              ? "border-brand/40 bg-brand-soft text-brand"
+                              : "border-border-subtle bg-canvas text-ink-muted hover:text-ink"
+                          }`}
+                        >
+                          <MessageSquarePlus
+                            className="h-4 w-4"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                );
+              },
+            )}
+          </ul>
+        ) : (
+          <ul className="space-y-2">
+            {visibleItems.map(
+              ({ item, producto, categoriaNombre, lugarNombre }) => {
+                const isBought = item.estado === "comprado";
+                const isUnavailable = item.estado === "no_encontrado";
+
+                return (
+                  <li
+                    key={item.id}
+                    className={`flex items-center justify-between gap-2.5 rounded-2xl border p-3 transition-colors ${
+                      isBought
+                        ? "border-comprado/40 bg-comprado-soft/60"
+                        : isUnavailable
+                          ? "border-no-encontrado/30 bg-no-encontrado-soft/60"
+                          : "border-border-subtle bg-surface"
+                    }`}
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-canvas text-xl"
+                        aria-hidden="true"
+                      >
+                        {producto.icono}
+                      </span>
+                      <div className="min-w-0">
+                        <p
+                          className={`truncate font-display text-sm font-extrabold ${
+                            isBought
+                              ? "text-comprado line-through"
+                              : isUnavailable
+                                ? "text-no-encontrado line-through"
+                                : "text-ink"
+                          }`}
+                        >
+                          {producto.nombre}
+                        </p>
+                        <p className="truncate text-[11px] text-ink-muted">
+                          {categoriaNombre}
+                          {lugarNombre ? ` · 📍 ${lugarNombre}` : ""}
+                        </p>
+                        {item.agregado_por_comprador && (
+                          <span className="mt-0.5 inline-block rounded-md bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand">
+                            Agregado por comprador
+                          </span>
+                        )}
+                        {item.nota && (
+                          <p className="mt-1 inline-block rounded-lg bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink">
+                            {item.nota}
+                          </p>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Botones compactos de acción rápida */}
+                    <div className="flex shrink-0 items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={() =>
-                          setEditingNoteItem({
-                            id: item.id,
-                            nombre: producto.nombre,
-                            nota: item.nota ?? "",
-                          })
-                        }
+                        disabled={isClosed}
+                        onClick={() => handleToggleBought(item.id, isBought)}
                         aria-label={
-                          item.nota
-                            ? `Editar observación de ${producto.nombre}`
-                            : `Agregar observación a ${producto.nombre}`
+                          isBought
+                            ? `Deshacer compra de ${producto.nombre}`
+                            : `Marcar ${producto.nombre} como comprado`
                         }
-                        title={item.nota ? "Editar observación" : "Observación"}
-                        className={`tap-press flex h-10 w-9 items-center justify-center rounded-xl border transition-colors ${
-                          item.nota
-                            ? "border-brand/40 bg-brand-soft text-brand"
-                            : "border-border-subtle bg-canvas text-ink-muted hover:text-ink"
+                        title={isBought ? "Deshacer compra" : "Comprado"}
+                        className={`tap-press flex h-10 w-11 items-center justify-center rounded-xl text-sm font-bold disabled:opacity-60 ${
+                          isBought
+                            ? "bg-comprado text-white"
+                            : "bg-brand text-white hover:bg-brand-hover"
                         }`}
                       >
-                        <MessageSquarePlus className="h-4 w-4" aria-hidden="true" />
+                        <Check className="h-4 w-4" aria-hidden="true" />
                       </button>
-                    )}
-                  </div>
-                </li>
-              );
-            })}
+
+                      {!isBought && (
+                        <button
+                          type="button"
+                          disabled={isClosed}
+                          onClick={() =>
+                            handleMarkUnavailable(item.id, isUnavailable)
+                          }
+                          aria-label={
+                            isUnavailable
+                              ? `Deshacer no hay para ${producto.nombre}`
+                              : `Marcar ${producto.nombre} como no hay`
+                          }
+                          title={isUnavailable ? "Deshacer" : "No hay"}
+                          className={`tap-press flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold disabled:opacity-60 ${
+                            isUnavailable
+                              ? "bg-no-encontrado text-white"
+                              : "border border-border-subtle bg-canvas text-ink-muted hover:border-no-encontrado/40 hover:text-no-encontrado"
+                          }`}
+                        >
+                          <X className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      )}
+
+                      {!isClosed && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setEditingNoteItem({
+                              id: item.id,
+                              nombre: producto.nombre,
+                              nota: item.nota ?? "",
+                            })
+                          }
+                          aria-label={
+                            item.nota
+                              ? `Editar observación de ${producto.nombre}`
+                              : `Agregar observación a ${producto.nombre}`
+                          }
+                          title={
+                            item.nota ? "Editar observación" : "Observación"
+                          }
+                          className={`tap-press flex h-10 w-9 items-center justify-center rounded-xl border transition-colors ${
+                            item.nota
+                              ? "border-brand/40 bg-brand-soft text-brand"
+                              : "border-border-subtle bg-canvas text-ink-muted hover:text-ink"
+                          }`}
+                        >
+                          <MessageSquarePlus
+                            className="h-4 w-4"
+                            aria-hidden="true"
+                          />
+                        </button>
+                      )}
+                    </div>
+                  </li>
+                );
+              },
+            )}
           </ul>
         )}
 
@@ -957,6 +1167,7 @@ export function SharedListPage() {
         categorias={catalogCategorias}
         existingProductIds={existingProductIds}
         onAddProduct={handleBuyerAddProduct}
+        onCreateAndAddProduct={handleBuyerCreateAndAddProduct}
       />
 
       {showCloseModal && (
@@ -978,7 +1189,9 @@ export function SharedListPage() {
 
             <p className="text-sm text-ink-muted">
               Compraste{" "}
-              <span className="font-bold text-comprado">{summary.comprados}</span>{" "}
+              <span className="font-bold text-comprado">
+                {summary.comprados}
+              </span>{" "}
               {summary.comprados === 1 ? "producto" : "productos"}
               {summary.noDisponibles > 0 && (
                 <>
@@ -993,7 +1206,9 @@ export function SharedListPage() {
                 <>
                   {" "}
                   y quedan{" "}
-                  <span className="font-bold text-falta">{summary.pendientes}</span>{" "}
+                  <span className="font-bold text-falta">
+                    {summary.pendientes}
+                  </span>{" "}
                   pendientes
                 </>
               )}
