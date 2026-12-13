@@ -30,8 +30,7 @@ export function findDuplicateByName<T extends { id: string; nombre: string }>(
   const norm = normalizeExactName(candidateName);
   if (!norm) return undefined;
   return items.find(
-    (item) =>
-      item.id !== excludeId && normalizeExactName(item.nombre) === norm,
+    (item) => item.id !== excludeId && normalizeExactName(item.nombre) === norm,
   );
 }
 

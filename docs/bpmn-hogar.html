@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BPMN 2.0 — Hogar (Sistema Familiar SaaS)</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-2: #f8fafc;
+      --border: #d8e0ea;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #0f766e;
+      --accent-soft: #ccfbf1;
+      --pool-header: #1e293b;
+      --pool-header-text: #ffffff;
+      --lane-bg-1: #ffffff;
+      --lane-bg-2: #f8fafc;
+      --task-fill: #ffffff;
+      --task-stroke: #334155;
+      --event-start-fill: #dcfce7;
+      --event-start-stroke: #15803d;
+      --event-end-fill: #fee2e2;
+      --event-end-stroke: #b91c1c;
+      --event-mid-fill: #fef9c3;
+      --event-mid-stroke: #a16207;
+      --gateway-fill: #fffbeb;
+      --gateway-stroke: #b45309;
+      --msg-stroke: #0284c7;
+      --data-fill: #f1f5f9;
+      --data-stroke: #64748b;
+      --shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+    }
+
+    body.dark {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-2: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #2dd4bf;
+      --accent-soft: #134e4a;
+      --pool-header: #0f172a;
+      --pool-header-text: #f8fafc;
+      --lane-bg-1: #111827;
+      --lane-bg-2: #0f172a;
+      --task-fill: #1e293b;
+      --task-stroke: #94a3b8;
+      --event-start-fill: #052e16;
+      --event-start-stroke: #4ade80;
+      --event-end-fill: #450a0a;
+      --event-end-stroke: #f87171;
+      --event-mid-fill: #422006;
+      --event-mid-stroke: #facc15;
+      --gateway-fill: #451a03;
+      --gateway-stroke: #fbbf24;
+      --msg-stroke: #38bdf8;
+      --data-fill: #1e293b;
+      --data-stroke: #94a3b8;
+      --shadow: 0 4px 24px rgba(0, 0, 0, 0.45);
+    }
+
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      font-family: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .app {
+      display: grid;
+      grid-template-rows: auto 1fr;
+      height: 100vh;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 10px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      z-index: 20;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-badge {
+      background: var(--accent);
+      color: #fff;
+      font-weight: 800;
+      font-size: 12px;
+      padding: 4px 9px;
+      border-radius: 6px;
+      letter-spacing: 0.04em;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .brand p {
+      margin: 0;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .tab-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 6px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover { border-color: var(--accent); }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .icon-btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 6px 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .icon-btn:hover { border-color: var(--accent); }
+    .zoom-label {
+      font-size: 12px;
+      font-weight: 700;
+      min-width: 44px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+      color: var(--muted);
+    }
+
+    .workspace {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1fr 320px;
+      height: 100%;
+      overflow: hidden;
+    }
+    .workspace.inspector-closed {
+      grid-template-columns: 1fr 0px;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      overflow: hidden;
+      cursor: grab;
+      background-image: radial-gradient(var(--border) 1px, transparent 1px);
+      background-size: 22px 22px;
+    }
+    .canvas-wrap:active { cursor: grabbing; }
+
+    svg#bpmn-svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+      user-select: none;
+    }
+
+    .legend-bar {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 12px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      max-width: calc(100% - 28px);
+      pointer-events: auto;
+    }
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .leg-dot {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .leg-box {
+      width: 16px;
+      height: 11px;
+      border-radius: 3px;
+      border: 1.8px solid var(--task-stroke);
+      background: var(--task-fill);
+      display: inline-block;
+    }
+    .leg-gw {
+      width: 11px;
+      height: 11px;
+      transform: rotate(45deg);
+      border: 1.8px solid var(--gateway-stroke);
+      background: var(--gateway-fill);
+      display: inline-block;
+    }
+    .leg-msg {
+      width: 18px;
+      border-top: 2px dashed var(--msg-stroke);
+      display: inline-block;
+    }
+
+    aside.inspector {
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      padding: 16px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .workspace.inspector-closed aside.inspector {
+      display: none;
+    }
+    .inspector h2 {
+      margin: 0;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .badge-type {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      width: fit-content;
+    }
+    .meta-block {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12.5px;
+      line-height: 1.5;
+    }
+    .meta-block strong {
+      display: block;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .code-pill {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11.5px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 2px 6px;
+      border-radius: 5px;
+      display: inline-block;
+      margin: 2px 2px 2px 0;
+    }
+
+    .bpmn-node { cursor: pointer; }
+    .bpmn-node:hover .node-shape {
+      filter: drop-shadow(0 0 6px rgba(15, 118, 110, 0.45));
+    }
+    .bpmn-node.selected .node-shape {
+      stroke: var(--accent) !important;
+      stroke-width: 3px !important;
+    }
+
+    @media (max-width: 900px) {
+      .workspace { grid-template-columns: 1fr; }
+      aside.inspector {
+        position: absolute;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        width: 300px;
+        z-index: 15;
+        box-shadow: var(--shadow);
+      }
+    }
+
+    @media print {
+      header, .legend-bar, aside.inspector { display: none !important; }
+      .workspace { grid-template-columns: 1fr !important; }
+      body { overflow: visible; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <div class="brand">
+        <span class="brand-badge">BPMN 2.0</span>
+        <div>
+          <h1>Hogar — Sistema Familiar SaaS</h1>
+          <p>Arquitectura de procesos de negocio (Módulo P, Módulo 0, Módulo 1 y Sync)</p>
+        </div>
+      </div>
+
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-view="e2e">1. Flujo End-to-End</button>
+        <button class="tab-btn" data-view="cycle">2. Ciclo de Compra & Estados</button>
+        <button class="tab-btn" data-view="sync">3. Auth, RLS & Sync Offline</button>
+      </div>
+
+      <div class="controls">
+        <button class="icon-btn" id="btn-zoom-out" title="Alejar">−</button>
+        <span class="zoom-label" id="zoom-label">100%</span>
+        <button class="icon-btn" id="btn-zoom-in" title="Acercar">+</button>
+        <button class="icon-btn" id="btn-fit" title="Ajustar a pantalla">Ajustar</button>
+        <button class="icon-btn" id="btn-theme" title="Cambiar tema">Tema</button>
+        <button class="icon-btn" id="btn-inspector" title="Mostrar/Ocultar detalle">Detalle</button>
+      </div>
+    </header>
+
+    <div class="workspace" id="workspace">
+      <div class="canvas-wrap" id="canvas-wrap">
+        <svg id="bpmn-svg" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="arrow-seq" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--task-stroke)" />
+            </marker>
+            <marker id="arrow-msg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 1 1 L 9 5 L 1 9 z" fill="#ffffff" stroke="var(--msg-stroke)" stroke-width="1.4" />
+            </marker>
+            <marker id="circle-msg" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="6" markerHeight="6">
+              <circle cx="5" cy="5" r="3.5" fill="#ffffff" stroke="var(--msg-stroke)" stroke-width="1.6" />
+            </marker>
+            <marker id="arrow-data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M 1 1 L 9 5 L 1 9" fill="none" stroke="var(--data-stroke)" stroke-width="1.5" />
+            </marker>
+          </defs>
+          <g id="viewport"></g>
+        </svg>
+
+        <div class="legend-bar">
+          <span class="legend-item"><span class="leg-dot" style="background:var(--event-start-fill);border:2px solid var(--event-start-stroke);"></span> Inicio</span>
+          <span class="legend-item"><span class="leg-dot" style="background:var(--event-mid-fill);border:2px double var(--event-mid-stroke);"></span> Evento Intermedio</span>
+          <span class="legend-item"><span class="leg-dot" style="background:var(--event-end-fill);border:3px solid var(--event-end-stroke);"></span> Fin</span>
+          <span class="legend-item"><span class="leg-box"></span> Tarea / Subproceso</span>
+          <span class="legend-item"><span class="leg-gw"></span> Compuerta (× XOR / + AND)</span>
+          <span class="legend-item"><span class="leg-msg"></span> Flujo de Mensaje</span>
+          <span style="margin-left:auto;font-style:italic;">Tip: Arrastra para mover, rueda para zoom, clic en un nodo para ver detalle.</span>
+        </div>
+      </div>
+
+      <aside class="inspector" id="inspector">
+        <span class="badge-type" id="ins-type">BPMN 2.0</span>
+        <h2 id="ins-title">Selecciona un elemento</h2>
+        <div class="meta-block">
+          <strong>Actor / Carril</strong>
+          <div id="ins-actor">Haz clic en cualquier tarea, evento o compuerta del diagrama para inspeccionar su comportamiento real en el aplicativo.</div>
+        </div>
+        <div class="meta-block">
+          <strong>Descripción funcional</strong>
+          <div id="ins-desc">Este diagrama modela los procesos reales de Hogar (Módulo P, Módulo 0, Módulo 1 y Sincronización).</div>
+        </div>
+        <div class="meta-block">
+          <strong>Rutas / Archivos / RPC</strong>
+          <div id="ins-refs"><span class="code-pill">src/App.tsx</span><span class="code-pill">src/context/HogarContext.tsx</span></div>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <script>
+    const DIAGRAMS = {
+      e2e: {
+        width: 1960,
+        height: 1120,
+        pools: [
+          {
+            id: "pool-platform",
+            label: "PLATAFORMA SAAS (MÓDULO P)",
+            y: 20,
+            height: 185,
+            lanes: [
+              { id: "lane-superadmin", label: "Super Admin / Soporte", y: 20, height: 185, alt: false }
+            ]
+          },
+          {
+            id: "pool-hogar",
+            label: "HOGAR MULTI-TENANT (AISLADO POR hogar_id + RLS)",
+            y: 225,
+            height: 675,
+            lanes: [
+              { id: "lane-owner", label: "Propietario (Admin Hogar)", y: 225, height: 195, alt: false },
+              { id: "lane-requester", label: "Solicitante (Miembro)", y: 420, height: 220, alt: true },
+              { id: "lane-buyer", label: "Comprador (Ruta / Link)", y: 640, height: 260, alt: false }
+            ]
+          },
+          {
+            id: "pool-sync",
+            label: "SISTEMA: SUPABASE + OFFLINE QUEUE",
+            y: 920,
+            height: 175,
+            lanes: [
+              { id: "lane-sys", label: "Sync & Realtime", y: 920, height: 175, alt: true }
+            ]
+          }
+        ],
+        nodes: [
+          // Pool Platform
+          {
+            id: "p_start", type: "start", x: 115, y: 112, label: "Alta de\nnuevo hogar",
+            actor: "Super Admin (Módulo P)",
+            desc: "El Super Admin inicia el aprovisionamiento de un nuevo hogar cliente en la plataforma.",
+            refs: ["#/platform", "PlatformPage.tsx", "createHogarPlatform()"]
+          },
+          {
+            id: "p_create_hogar", type: "task", taskType: "user", x: 255, y: 112, w: 170, h: 68,
+            label: "Crear Hogar, Plan\ny Propietario",
+            actor: "Super Admin (Módulo P)",
+            desc: "Crea el registro en hogar.hogares, asigna plan SaaS, suscripción inicial y crea el primer usuario con rol 'propietario'.",
+            refs: ["createHogarPlatform()", "hogar.hogares", "hogar.suscripciones"]
+          },
+          {
+            id: "p_gw_active", type: "gateway", gw: "XOR", x: 480, y: 112,
+            label: "¿Hogar activo\ny módulo ON?",
+            actor: "Super Admin / Sistema",
+            desc: "Evalúa el estado del hogar (prueba/activo vs suspendido/cancelado) y si el Módulo 1 (Compras) está habilitado.",
+            refs: ["setHogarEstado()", "toggleHogarCompras()", "runOverdueCheck()"]
+          },
+          {
+            id: "p_suspend", type: "task", taskType: "service", x: 660, y: 112, w: 165, h: 66,
+            label: "Suspender / Registrar\npago manual",
+            actor: "Super Admin",
+            desc: "Si hay morosidad (runOverdueCheck), suspende el hogar hasta registrar pago manual (Yape/Plin/Transferencia).",
+            refs: ["registerPagoManual()", "runOverdueCheck()", "auditoria"]
+          },
+          {
+            id: "p_end", type: "end", x: 880, y: 112, label: "Control\nSaaS",
+            actor: "Super Admin",
+            desc: "Fin del ciclo administrativo de plataforma; queda registrado en auditoría.",
+            refs: ["AuditoriaEvento"]
+          },
+
+          // Lane Propietario
+          {
+            id: "o_start_msg", type: "start", eventType: "message", x: 255, y: 315, label: "Credenciales\nrecibidas",
+            actor: "Propietario",
+            desc: "El propietario recibe su código de hogar y credenciales para ingresar al aplicativo.",
+            refs: ["#/login", "LoginPage.tsx"]
+          },
+          {
+            id: "o_users", type: "task", taskType: "user", x: 430, y: 315, w: 170, h: 68,
+            label: "Gestionar usuarios\ny roles del hogar",
+            actor: "Propietario (Módulo 0)",
+            desc: "Crea y administra miembros con rol 'propietario', 'comprador' o 'solicitante', y activa/desactiva cuentas.",
+            refs: ["#/usuarios", "UsersPage.tsx", "addUsuario()"]
+          },
+          {
+            id: "o_catalog", type: "task", taskType: "user", x: 650, y: 315, w: 185, h: 68,
+            label: "Configurar Catálogo,\nLugares y Rutas",
+            actor: "Propietario / Miembros",
+            desc: "Administra categorías, productos, tipos de lista y lugares de compra con su orden de ruta (por categorías o productos).",
+            refs: ["#/catalogo", "CatalogPage.tsx", "updateLugarModoRuta()"]
+          },
+          {
+            id: "o_bi", type: "task", taskType: "user", x: 1580, y: 315, w: 175, h: 68,
+            label: "Consultar Balance BI\ny Gasto Histórico",
+            actor: "Propietario / Comprador",
+            desc: "Analiza gasto total por ciclo, lugar y categoría en PEN (S/) a partir de los ciclos cerrados y comprados.",
+            refs: ["#/balance", "BalanceBIPage.tsx", "formatPen()"]
+          },
+          {
+            id: "o_end", type: "end", x: 1785, y: 315, label: "Análisis\ncompletado",
+            actor: "Propietario",
+            desc: "El hogar cuenta con visibilidad financiera y control de reposición.",
+            refs: ["BalanceBIPage.tsx"]
+          },
+
+          // Lane Solicitante
+          {
+            id: "s_start", type: "start", x: 115, y: 530, label: "Falta algo\nen casa",
+            actor: "Solicitante / Propietario",
+            desc: "Cualquier miembro detecta un producto faltante o inicia una nueva lista de compras.",
+            refs: ["#/ciclos", "#/que-falta"]
+          },
+          {
+            id: "s_cycle", type: "task", taskType: "user", x: 265, y: 530, w: 170, h: 68,
+            label: "Crear o elegir\nLista (Ciclo abierto)",
+            actor: "Solicitante / Comprador / Propietario",
+            desc: "Crea un ciclo (Mercado semanal, Expendedora, Reposición) opcionalmente copiando ítems de un ciclo previo.",
+            refs: ["#/ciclos", "CyclesPage.tsx", "createCiclo()"]
+          },
+          {
+            id: "s_gw_prod", type: "gateway", gw: "XOR", x: 475, y: 530,
+            label: "¿Producto existe\nen catálogo?",
+            actor: "Solicitante",
+            desc: "Busca en el catálogo con búsqueda semántica y detector de duplicados.",
+            refs: ["semanticSearch.ts", "duplicateCheck.ts"]
+          },
+          {
+            id: "s_new_prod", type: "task", taskType: "user", x: 475, y: 452, w: 165, h: 52,
+            label: "Crear producto\n(anti-duplicado)",
+            actor: "Solicitante",
+            desc: "Registra un nuevo producto en el catálogo del hogar con categoría, ícono y unidad.",
+            refs: ["addProducto()", "QueFaltaPage.tsx"]
+          },
+          {
+            id: "s_mark_falta", type: "task", taskType: "user", x: 675, y: 530, w: 175, h: 68,
+            label: "Marcar '¿Qué falta?'\ny agregar nota/cant.",
+            actor: "Solicitante",
+            desc: "Un toque agrega el ítem en estado 'pendiente_de_comprar'. Permite añadir cantidad y nota.",
+            refs: ["#/que-falta", "toggleItemFalta()", "updateItemNote()"]
+          },
+          {
+            id: "s_share", type: "task", taskType: "user", x: 895, y: 530, w: 170, h: 68,
+            label: "Compartir enlace\n(#/compartir/:token)",
+            actor: "Solicitante / Propietario",
+            desc: "Copia el enlace único con share_token para que el comprador acceda directo sin iniciar sesión.",
+            refs: ["share_token", "getShareUrl()"]
+          },
+
+          // Lane Comprador
+          {
+            id: "b_gw_entry", type: "gateway", gw: "XOR", x: 895, y: 765,
+            label: "¿Acceso por App\no Link compartido?",
+            actor: "Comprador",
+            desc: "El comprador puede usar la vista autenticada 'En ruta' (/comprar) o abrir el enlace público (/compartir/:token).",
+            refs: ["CompraEnRutaPage.tsx", "SharedListPage.tsx"]
+          },
+          {
+            id: "b_start_ruta", type: "task", taskType: "user", x: 1085, y: 700, w: 175, h: 64,
+            label: "Iniciar compra en\nLugar (estado: en_compra)",
+            actor: "Comprador (App)",
+            desc: "Selecciona el lugar de compra; el ciclo pasa a 'en_compra' y ordena los ítems según la ruta configurada.",
+            refs: ["#/comprar", "startCompraEnLugar()"]
+          },
+          {
+            id: "b_open_link", type: "task", taskType: "user", x: 1085, y: 830, w: 175, h: 64,
+            label: "Abrir lista pública\n(get_shared_list_by_token)",
+            actor: "Comprador (Enlace)",
+            desc: "Carga la lista en tiempo real vía RPC público sin requerir login del hogar.",
+            refs: ["#/compartir/:token", "get_shared_list_by_token"]
+          },
+          {
+            id: "b_exec_sub", type: "task", taskType: "subprocess", x: 1320, y: 765, w: 195, h: 76,
+            label: "Ejecutar Compra en Ruta\n(Marcar / Añadir ítem)",
+            actor: "Comprador",
+            desc: "Marca ítems como 'comprado' (precio PEN + cantidad), 'no_encontrado' o 'pendiente'. Puede agregar productos nuevos en ruta.",
+            refs: ["markItemComprador()", "markItemByShareToken()", "addItemByComprador()"]
+          },
+          {
+            id: "b_export", type: "task", taskType: "user", x: 1555, y: 695, w: 165, h: 58,
+            label: "Exportar resumen\nWhatsApp / PDF",
+            actor: "Comprador",
+            desc: "Genera texto estructurado para WhatsApp o descarga PDF del ciclo.",
+            refs: ["exportCycle.ts", "exportCycleToPdf()"]
+          },
+          {
+            id: "b_close", type: "task", taskType: "user", x: 1555, y: 805, w: 175, h: 68,
+            label: "Cerrar Ciclo y decidir\ntraspaso de pendientes",
+            actor: "Comprador / Propietario",
+            desc: "Cambia el ciclo a 'cerrado' y decide qué hacer con ítems no comprados: no traspasar, nueva lista o lista existente.",
+            refs: ["closeCiclo()", "transferMode: none|new|existing"]
+          },
+          {
+            id: "b_end", type: "end", x: 1785, y: 805, label: "Ciclo\ncerrado",
+            actor: "Comprador",
+            desc: "Ciclo finalizado; los montos quedan disponibles para Balance BI.",
+            refs: ["EstadoCiclo = 'cerrado'"]
+          },
+
+          // Pool Sync
+          {
+            id: "sys_gw", type: "gateway", gw: "XOR", x: 675, y: 1005,
+            label: "¿Dispositivo\nonline?",
+            actor: "HogarContext / Red",
+            desc: "Verifica conectividad antes de mutar datos en Supabase.",
+            refs: ["online", "isSupabaseConfigured"]
+          },
+          {
+            id: "sys_queue", type: "task", taskType: "service", x: 920, y: 1042, w: 185, h: 54,
+            label: "Encolar en offlineQueue\n(sincronizar al volver)",
+            actor: "Sistema Offline",
+            desc: "Guarda mutaciones localmente y las envía al reconectar mediante syncNow().",
+            refs: ["offlineQueue.ts", "syncNow()"]
+          },
+          {
+            id: "sys_rpc", type: "task", taskType: "service", x: 920, y: 968, w: 185, h: 54,
+            label: "RPC Supabase (hogar)\n+ broadcastLiveSync",
+            actor: "Supabase Realtime",
+            desc: "Persiste en esquema 'hogar' con RLS y notifica en vivo a todos los miembros conectados.",
+            refs: ["supabaseSync.ts", "broadcastLiveSync()"]
+          },
+          {
+            id: "sys_data", type: "data", x: 1320, y: 1005, label: "BD hogar.*\n(RLS Multi-Hogar)",
+            actor: "PostgreSQL",
+            desc: "Tablas aisladas por hogar_id: ciclos, items_ciclo, productos, categorias, lugares_compra.",
+            refs: ["supabase/migrations/"]
+          }
+        ],
+        edges: [
+          // Platform
+          { from: "p_start", to: "p_create_hogar", kind: "seq" },
+          { from: "p_create_hogar", to: "p_gw_active", kind: "seq" },
+          { from: "p_gw_active", to: "p_suspend", kind: "seq", label: "Moroso / Susp." },
+          { from: "p_suspend", to: "p_end", kind: "seq" },
+          // Message Platform -> Owner
+          { from: "p_create_hogar", to: "o_start_msg", kind: "msg", label: "Alta hogar" },
+          // Owner
+          { from: "o_start_msg", to: "o_users", kind: "seq" },
+          { from: "o_users", to: "o_catalog", kind: "seq" },
+          // Solicitante
+          { from: "s_start", to: "s_cycle", kind: "seq" },
+          { from: "s_cycle", to: "s_gw_prod", kind: "seq" },
+          { from: "s_gw_prod", to: "s_new_prod", kind: "seq", label: "No" },
+          { from: "s_new_prod", to: "s_mark_falta", kind: "seq", waypoints: [{x: 675, y: 452}] },
+          { from: "s_gw_prod", to: "s_mark_falta", kind: "seq", label: "Sí" },
+          { from: "s_mark_falta", to: "s_share", kind: "seq" },
+          // Solicitante -> Comprador
+          { from: "s_share", to: "b_gw_entry", kind: "msg", label: "Link / Lista activa" },
+          // Comprador
+          { from: "b_gw_entry", to: "b_start_ruta", kind: "seq", label: "App (/comprar)", waypoints: [{x: 895, y: 700}] },
+          { from: "b_gw_entry", to: "b_open_link", kind: "seq", label: "Link público", waypoints: [{x: 895, y: 830}] },
+          { from: "b_start_ruta", to: "b_exec_sub", kind: "seq", waypoints: [{x: 1320, y: 700}] },
+          { from: "b_open_link", to: "b_exec_sub", kind: "seq", waypoints: [{x: 1320, y: 830}] },
+          { from: "b_exec_sub", to: "b_export", kind: "seq", waypoints: [{x: 1455, y: 695}] },
+          { from: "b_exec_sub", to: "b_close", kind: "seq", waypoints: [{x: 1455, y: 805}] },
+          { from: "b_close", to: "b_end", kind: "seq" },
+          // Cierre -> BI
+          { from: "b_close", to: "o_bi", kind: "msg", label: "Ciclo cerrado", waypoints: [{x: 1642, y: 540}, {x: 1580, y: 540}] },
+          { from: "o_bi", to: "o_end", kind: "seq" },
+          // Sync interactions
+          { from: "s_mark_falta", to: "sys_gw", kind: "msg", label: "Mutar ítem" },
+          { from: "b_exec_sub", to: "sys_gw", kind: "msg", label: "Mutar compra", waypoints: [{x: 1320, y: 930}, {x: 675, y: 930}] },
+          { from: "sys_gw", to: "sys_rpc", kind: "seq", label: "Online", waypoints: [{x: 675, y: 968}] },
+          { from: "sys_gw", to: "sys_queue", kind: "seq", label: "Offline", waypoints: [{x: 675, y: 1042}] },
+          { from: "sys_queue", to: "sys_rpc", kind: "seq", label: "Al reconectar" },
+          { from: "sys_rpc", to: "sys_data", kind: "data", waypoints: [{x: 1200, y: 968}, {x: 1200, y: 1005}] }
+        ]
+      },
+
+      cycle: {
+        width: 1650,
+        height: 760,
+        pools: [
+          {
+            id: "pool-ciclo",
+            label: "SUBPROCESO: CICLO DE COMPRA Y MÁQUINA DE ESTADOS DE ÍTEM",
+            y: 20,
+            height: 710,
+            lanes: [
+              { id: "l-ciclo", label: "Ciclo (abierto → en_compra → cerrado)", y: 20, height: 230, alt: false },
+              { id: "l-item", label: "Ítem del Ciclo (ItemCiclo)", y: 250, height: 270, alt: true },
+              { id: "l-close", label: "Cierre y Traspaso", y: 520, height: 210, alt: false }
+            ]
+          }
+        ],
+        nodes: [
+          {
+            id: "c_start", type: "start", x: 115, y: 130, label: "Nuevo\nCiclo",
+            actor: "Solicitante / Comprador / Propietario",
+            desc: "Se crea un ciclo con estado inicial 'abierto' y un share_token único.",
+            refs: ["createCiclo()", "EstadoCiclo = 'abierto'"]
+          },
+          {
+            id: "c_open", type: "task", taskType: "user", x: 270, y: 130, w: 185, h: 68,
+            label: "Estado: 'abierto'\n(Recolección de pedidos)",
+            actor: "Miembros del Hogar",
+            desc: "Los solicitantes agregan productos en '¿Qué falta?'. Opcionalmente se copian ítems de una lista anterior.",
+            refs: ["#/que-falta", "copyFromCicloId"]
+          },
+          {
+            id: "c_en_compra", type: "task", taskType: "user", x: 540, y: 130, w: 195, h: 68,
+            label: "Estado: 'en_compra'\n(Comprador en lugar)",
+            actor: "Comprador",
+            desc: "Al elegir un lugar en /comprar o marcar el primer ítem, el ciclo pasa a 'en_compra'.",
+            refs: ["startCompraEnLugar()", "EstadoCiclo = 'en_compra'"]
+          },
+          {
+            id: "c_gw_more", type: "gateway", gw: "XOR", x: 820, y: 130,
+            label: "¿Seguir comprando\no cerrar lista?",
+            actor: "Comprador",
+            desc: "Mientras no se cierre el ciclo, pueden agregarse nuevos ítems en ruta o actualizar precios.",
+            refs: ["CompraEnRutaPage.tsx", "SharedListPage.tsx"]
+          },
+          {
+            id: "c_closed", type: "task", taskType: "service", x: 1100, y: 130, w: 180, h: 68,
+            label: "Estado: 'cerrado'\n(fecha_cierre registrada)",
+            actor: "Sistema",
+            desc: "El ciclo queda inmutable para edición operativa y pasa al historial y Balance BI.",
+            refs: ["closeCiclo()", "fecha_cierre"]
+          },
+          {
+            id: "c_end", type: "end", x: 1360, y: 130, label: "Fin del\nCiclo",
+            actor: "Hogar",
+            desc: "Ciclo archivado en historial.",
+            refs: ["CyclesPage.tsx"]
+          },
+
+          // Lane ItemCiclo
+          {
+            id: "i_pending", type: "task", taskType: "user", x: 270, y: 385, w: 190, h: 68,
+            label: "pendiente_de_comprar\n(Solicitado por miembro)",
+            actor: "Solicitante",
+            desc: "Estado inicial al tocar un producto en '¿Qué falta?'. Incluye cantidad_solicitada y nota.",
+            refs: ["EstadoItem = 'pendiente_de_comprar'"]
+          },
+          {
+            id: "i_gw_action", type: "gateway", gw: "XOR", x: 540, y: 385,
+            label: "Resultado en\npunto de compra",
+            actor: "Comprador",
+            desc: "El comprador evalúa si encontró el producto, no había stock, o si agrega un ítem imprevisto en ruta.",
+            refs: ["markItemComprador()", "markItemByShareToken()"]
+          },
+          {
+            id: "i_bought", type: "task", taskType: "user", x: 785, y: 300, w: 185, h: 62,
+            label: "comprado\n(+ precio_centimos, cant.)",
+            actor: "Comprador",
+            desc: "Registra precio en céntimos (PEN), cantidad comprada y lugar_id donde se adquirió.",
+            refs: ["EstadoItem = 'comprado'", "precio_centimos"]
+          },
+          {
+            id: "i_notfound", type: "task", taskType: "user", x: 785, y: 385, w: 185, h: 62,
+            label: "no_encontrado\n(sin stock / no había)",
+            actor: "Comprador",
+            desc: "Marca el ítem como no encontrado para alertar al hogar y poder traspasarlo al cerrar.",
+            refs: ["EstadoItem = 'no_encontrado'"]
+          },
+          {
+            id: "i_reopen", type: "task", taskType: "user", x: 785, y: 470, w: 185, h: 58,
+            label: "pendiente / nuevo en ruta\n(agregado_por_comprador)",
+            actor: "Comprador",
+            desc: "Permite devolver a pendiente o agregar un producto nuevo durante la compra (es_nuevo_en_ruta).",
+            refs: ["addItemByComprador()", "addItemByShareToken()"]
+          },
+
+          // Lane Cierre y Traspaso
+          {
+            id: "t_gw", type: "gateway", gw: "XOR", x: 540, y: 625,
+            label: "¿Qué hacer con\nno comprados?",
+            actor: "Comprador / Propietario",
+            desc: "Al cerrar el ciclo, si existen ítems en pendiente_de_comprar, pendiente o no_encontrado, elige el modo de traspaso.",
+            refs: ["transferMode: 'none' | 'new' | 'existing'"]
+          },
+          {
+            id: "t_none", type: "task", taskType: "service", x: 820, y: 565, w: 180, h: 54,
+            label: "none: Descartar\npendientes del ciclo",
+            actor: "Sistema",
+            desc: "Cierra el ciclo sin mover los ítems no comprados.",
+            refs: ["closeCiclo(id, 'none')"]
+          },
+          {
+            id: "t_new", type: "task", taskType: "service", x: 820, y: 628, w: 180, h: 54,
+            label: "new: Crear nueva lista\ny mover pendientes",
+            actor: "Sistema",
+            desc: "Crea automáticamente un nuevo ciclo abierto con los ítems pendientes/no encontrados.",
+            refs: ["closeCiclo(id, 'new')"]
+          },
+          {
+            id: "t_existing", type: "task", taskType: "service", x: 820, y: 690, w: 180, h: 54,
+            label: "existing: Mover a otra\nlista abierta existente",
+            actor: "Sistema",
+            desc: "Transfiere los ítems no comprados a otro ciclo abierto seleccionado.",
+            refs: ["closeCiclo(id, 'existing', targetId)"]
+          }
+        ],
+        edges: [
+          { from: "c_start", to: "c_open", kind: "seq" },
+          { from: "c_open", to: "c_en_compra", kind: "seq", label: "Inicia ruta" },
+          { from: "c_en_compra", to: "c_gw_more", kind: "seq" },
+          { from: "c_gw_more", to: "c_closed", kind: "seq", label: "Cerrar" },
+          { from: "c_closed", to: "c_end", kind: "seq" },
+          { from: "c_open", to: "i_pending", kind: "data", label: "Contiene ítems" },
+          { from: "i_pending", to: "i_gw_action", kind: "seq" },
+          { from: "i_gw_action", to: "i_bought", kind: "seq", waypoints: [{x: 540, y: 300}] },
+          { from: "i_gw_action", to: "i_notfound", kind: "seq" },
+          { from: "i_gw_action", to: "i_reopen", kind: "seq", waypoints: [{x: 540, y: 470}] },
+          { from: "c_gw_more", to: "t_gw", kind: "seq", label: "Al cerrar", waypoints: [{x: 820, y: 225}, {x: 450, y: 225}, {x: 450, y: 625}] },
+          { from: "t_gw", to: "t_none", kind: "seq", waypoints: [{x: 540, y: 565}] },
+          { from: "t_gw", to: "t_new", kind: "seq" },
+          { from: "t_gw", to: "t_existing", kind: "seq", waypoints: [{x: 540, y: 690}] },
+          { from: "t_new", to: "c_closed", kind: "seq", waypoints: [{x: 1100, y: 628}] },
+          { from: "t_none", to: "c_closed", kind: "seq", waypoints: [{x: 1050, y: 565}, {x: 1050, y: 130}] },
+          { from: "t_existing", to: "c_closed", kind: "seq", waypoints: [{x: 1140, y: 690}, {x: 1140, y: 198}] }
+        ]
+      },
+
+      sync: {
+        width: 1580,
+        height: 700,
+        pools: [
+          {
+            id: "pool-auth",
+            label: "AUTENTICACIÓN, RLS MULTI-TENANT Y SINCRONIZACIÓN",
+            y: 20,
+            height: 650,
+            lanes: [
+              { id: "l-client", label: "Cliente PWA (React + HashRouter)", y: 20, height: 320, alt: false },
+              { id: "l-backend", label: "Supabase (Esquema hogar + RLS + Realtime)", y: 340, height: 330, alt: true }
+            ]
+          }
+        ],
+        nodes: [
+          {
+            id: "a_start", type: "start", x: 110, y: 165, label: "Usuario abre\nPWA",
+            actor: "Usuario",
+            desc: "Ingresa a la aplicación estática en GitHub Pages usando HashRouter.",
+            refs: ["src/App.tsx", "HashRouter"]
+          },
+          {
+            id: "a_gw_route", type: "gateway", gw: "XOR", x: 250, y: 165,
+            label: "¿Ruta pública\n/compartir/:token?",
+            actor: "AppRoutes",
+            desc: "Si la ruta comienza con /compartir/, omite el login y abre SharedListPage directamente.",
+            refs: ["App.tsx", "/compartir/:token"]
+          },
+          {
+            id: "a_login", type: "task", taskType: "user", x: 430, y: 100, w: 170, h: 64,
+            label: "Login por usuario/clave\n(rpcAppLogin)",
+            actor: "Usuario",
+            desc: "Valida credenciales vía RPC; detecta si es cuenta de plataforma o miembro de uno o varios hogares.",
+            refs: ["#/login", "loginByUser()", "rpcAppLogin()"]
+          },
+          {
+            id: "a_gw_role", type: "gateway", gw: "XOR", x: 675, y: 100,
+            label: "¿Plataforma o\nHogar?",
+            actor: "Sesión",
+            desc: "Redirige a /platform (Super Admin/Soporte) o carga el AppShell del hogar seleccionado.",
+            refs: ["SessionState.mode"]
+          },
+          {
+            id: "a_shell", type: "task", taskType: "user", x: 900, y: 100, w: 185, h: 64,
+            label: "Cargar AppShell y\nMódulos habilitados",
+            actor: "Miembro del Hogar",
+            desc: "Muestra Hub de Módulos; si Compras está habilitado, permite navegar a ¿Qué falta?, Comprar, Listas, Balance y Catálogo.",
+            refs: ["#/modulos", "ModulesHubPage.tsx", "comprasHabilitado"]
+          },
+          {
+            id: "a_shared", type: "task", taskType: "user", x: 430, y: 245, w: 185, h: 64,
+            label: "Vista SharedListPage\n(Comprador externo)",
+            actor: "Comprador sin login",
+            desc: "Opera exclusivamente sobre el ciclo asociado al share_token mediante RPCs públicos controlados.",
+            refs: ["SharedListPage.tsx"]
+          },
+          {
+            id: "a_offline", type: "task", taskType: "service", x: 1180, y: 100, w: 195, h: 68,
+            label: "Cola Offline (offlineQueue)\n+ Reintento al reconectar",
+            actor: "Cliente PWA",
+            desc: "Si online === false, encola mutaciones locales y muestra el contador pendingSyncCount hasta ejecutar syncNow().",
+            refs: ["offlineQueue.ts", "pendingSyncCount", "syncNow()"]
+          },
+
+          // Backend Lane
+          {
+            id: "b_rls", type: "task", taskType: "service", x: 675, y: 455, w: 205, h: 70,
+            label: "Validar aislamiento RLS\ncurrent_hogar_id() + rol",
+            actor: "PostgreSQL (hogar)",
+            desc: "Toda consulta operativa exige hogar_id y aplica RLS. El Super Admin no lee tablas operativas salvo modo soporte.",
+            refs: ["202611250002_hogar_rls.sql", "hogar.current_hogar_id()"]
+          },
+          {
+            id: "b_bundle", type: "task", taskType: "service", x: 950, y: 455, w: 195, h: 70,
+            label: "Sincronizar Bundle\nrpcFetchHouseholdBundle",
+            actor: "Supabase RPC",
+            desc: "Descarga usuarios, categorías, productos, lugares, ciclos e ítems del hogar activo.",
+            refs: ["rpcFetchHouseholdBundle()"]
+          },
+          {
+            id: "b_rt", type: "task", taskType: "service", x: 1220, y: 455, w: 200, h: 70,
+            label: "Broadcast Realtime\n(subscribeLiveSync)",
+            actor: "Supabase Realtime",
+            desc: "Propaga cambios instantáneos entre solicitantes, compradores y enlaces compartidos del mismo hogar.",
+            refs: ["broadcastLiveSync()", "subscribeLiveSync()"]
+          },
+          {
+            id: "b_end", type: "end", x: 1475, y: 455, label: "Estado\nconsistente",
+            actor: "Sistema",
+            desc: "Todos los dispositivos del hogar ven la lista actualizada.",
+            refs: ["HogarContext.tsx"]
+          }
+        ],
+        edges: [
+          { from: "a_start", to: "a_gw_route", kind: "seq" },
+          { from: "a_gw_route", to: "a_login", kind: "seq", label: "No (App)", waypoints: [{x: 250, y: 100}] },
+          { from: "a_gw_route", to: "a_shared", kind: "seq", label: "Sí (/compartir)", waypoints: [{x: 250, y: 245}] },
+          { from: "a_login", to: "a_gw_role", kind: "seq" },
+          { from: "a_gw_role", to: "a_shell", kind: "seq", label: "Hogar" },
+          { from: "a_shell", to: "a_offline", kind: "seq", label: "Mutación" },
+          { from: "a_login", to: "b_rls", kind: "msg", label: "Auth", waypoints: [{x: 430, y: 390}, {x: 675, y: 390}] },
+          { from: "a_shared", to: "b_rls", kind: "msg", label: "RPC token", waypoints: [{x: 430, y: 455}] },
+          { from: "b_rls", to: "b_bundle", kind: "seq" },
+          { from: "a_offline", to: "b_bundle", kind: "msg", label: "syncNow()", waypoints: [{x: 1277, y: 310}, {x: 1047, y: 310}] },
+          { from: "b_bundle", to: "b_rt", kind: "seq" },
+          { from: "b_rt", to: "b_end", kind: "seq" }
+        ]
+      }
+    };
+
+    const svg = document.getElementById("bpmn-svg");
+    const viewport = document.getElementById("viewport");
+    const wrap = document.getElementById("canvas-wrap");
+    const zoomLabel = document.getElementById("zoom-label");
+    const workspace = document.getElementById("workspace");
+
+    let currentView = "e2e";
+    let scale = 0.72;
+    let panX = 24;
+    let panY = 20;
+    let selectedId = null;
+
+    function svgEl(tag, attrs = {}) {
+      const el = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      for (const [k, v] of Object.entries(attrs)) el.setAttribute(k, v);
+      return el;
+    }
+
+    function applyTransform() {
+      viewport.setAttribute("transform", `translate(${panX}, ${panY}) scale(${scale})`);
+      zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+    }
+
+    function fitToScreen() {
+      const d = DIAGRAMS[currentView];
+      const rect = wrap.getBoundingClientRect();
+      const pad = 36;
+      const sx = (rect.width - pad) / d.width;
+      const sy = (rect.height - pad) / d.height;
+      scale = Math.max(0.25, Math.min(1.15, Math.min(sx, sy)));
+      panX = Math.max(16, (rect.width - d.width * scale) / 2);
+      panY = Math.max(16, (rect.height - d.height * scale) / 2);
+      applyTransform();
+    }
+
+    function addMultilineText(parent, x, y, text, fontSize = 11.5, fill = "var(--text)", weight = "600", lineHeight = 14) {
+      const lines = String(text).split("\n");
+      const startY = y - ((lines.length - 1) * lineHeight) / 2;
+      lines.forEach((line, idx) => {
+        const t = svgEl("text", {
+          x,
+          y: startY + idx * lineHeight,
+          "text-anchor": "middle",
+          "dominant-baseline": "central",
+          "font-size": fontSize,
+          "font-weight": weight,
+          fill
+        });
+        t.textContent = line;
+        parent.appendChild(t);
+      });
+    }
+
+    function getAnchor(node, targetPt) {
+      let rx = 20, ry = 20;
+      if (node.type === "task") { rx = node.w / 2; ry = node.h / 2; }
+      else if (node.type === "gateway") { rx = 26; ry = 26; }
+      else if (node.type === "data") { rx = 26; ry = 30; }
+      const dx = targetPt.x - node.x;
+      const dy = targetPt.y - node.y;
+      if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return { x: node.x, y: node.y };
+      if (Math.abs(dx) / rx > Math.abs(dy) / ry) {
+        return { x: node.x + (dx > 0 ? rx : -rx), y: node.y };
+      }
+      return { x: node.x, y: node.y + (dy > 0 ? ry : -ry) };
+    }
+
+    function renderDiagram() {
+      viewport.innerHTML = "";
+      const d = DIAGRAMS[currentView];
+
+      // 1. Pools & Lanes
+      d.pools.forEach((pool) => {
+        const poolGroup = svgEl("g");
+        poolGroup.appendChild(svgEl("rect", {
+          x: 10, y: pool.y, width: d.width - 20, height: pool.height,
+          rx: 6, fill: "none", stroke: "var(--border)", "stroke-width": 2
+        }));
+        // Pool header vertical
+        poolGroup.appendChild(svgEl("rect", {
+          x: 10, y: pool.y, width: 34, height: pool.height,
+          rx: 4, fill: "var(--pool-header)"
+        }));
+        const pText = svgEl("text", {
+          x: 27, y: pool.y + pool.height / 2,
+          "text-anchor": "middle", "dominant-baseline": "central",
+          fill: "var(--pool-header-text)", "font-size": 11.5, "font-weight": 700,
+          "letter-spacing": "0.06em",
+          transform: `rotate(-90 27 ${pool.y + pool.height / 2})`
+        });
+        pText.textContent = pool.label;
+        poolGroup.appendChild(pText);
+
+        pool.lanes.forEach((lane) => {
+          poolGroup.appendChild(svgEl("rect", {
+            x: 44, y: lane.y, width: d.width - 54, height: lane.height,
+            fill: lane.alt ? "var(--lane-bg-2)" : "var(--lane-bg-1)",
+            stroke: "var(--border)", "stroke-width": 1
+          }));
+          poolGroup.appendChild(svgEl("rect", {
+            x: 44, y: lane.y, width: 28, height: lane.height,
+            fill: "var(--surface-2)", stroke: "var(--border)", "stroke-width": 1
+          }));
+          const lText = svgEl("text", {
+            x: 58, y: lane.y + lane.height / 2,
+            "text-anchor": "middle", "dominant-baseline": "central",
+            fill: "var(--muted)", "font-size": 11, "font-weight": 700,
+            transform: `rotate(-90 58 ${lane.y + lane.height / 2})`
+          });
+          lText.textContent = lane.label;
+          poolGroup.appendChild(lText);
+        });
+        viewport.appendChild(poolGroup);
+      });
+
+      const nodeMap = new Map(d.nodes.map((n) => [n.id, n]));
+
+      // 2. Edges
+      d.edges.forEach((edge) => {
+        const fromNode = nodeMap.get(edge.from);
+        const toNode = nodeMap.get(edge.to);
+        if (!fromNode || !toNode) return;
+
+        const wps = edge.waypoints || [];
+        const firstTarget = wps.length ? wps[0] : toNode;
+        const lastSource = wps.length ? wps[wps.length - 1] : fromNode;
+        const start = getAnchor(fromNode, firstTarget);
+        const end = getAnchor(toNode, lastSource);
+
+        const pts = [start, ...wps, end];
+        const pathD = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x} ${p.y}`).join(" ");
+
+        const attrs = {
+          d: pathD,
+          fill: "none",
+          "stroke-linejoin": "round",
+          "stroke-linecap": "round"
+        };
+        if (edge.kind === "seq") {
+          attrs.stroke = "var(--task-stroke)";
+          attrs["stroke-width"] = 1.8;
+          attrs["marker-end"] = "url(#arrow-seq)";
+        } else if (edge.kind === "msg") {
+          attrs.stroke = "var(--msg-stroke)";
+          attrs["stroke-width"] = 1.8;
+          attrs["stroke-dasharray"] = "6,4";
+          attrs["marker-start"] = "url(#circle-msg)";
+          attrs["marker-end"] = "url(#arrow-msg)";
+        } else {
+          attrs.stroke = "var(--data-stroke)";
+          attrs["stroke-width"] = 1.6;
+          attrs["stroke-dasharray"] = "3,4";
+          attrs["marker-end"] = "url(#arrow-data)";
+        }
+        viewport.appendChild(svgEl("path", attrs));
+
+        if (edge.label) {
+          const midIdx = Math.floor(pts.length / 2);
+          const pA = pts[midIdx - 1];
+          const pB = pts[midIdx];
+          const mx = (pA.x + pB.x) / 2;
+          const my = (pA.y + pB.y) / 2 - 8;
+          const lw = edge.label.length * 6.2 + 12;
+          viewport.appendChild(svgEl("rect", {
+            x: mx - lw / 2, y: my - 9, width: lw, height: 18, rx: 4,
+            fill: "var(--surface)", stroke: "var(--border)", "stroke-width": 1
+          }));
+          addMultilineText(viewport, mx, my, edge.label, 10.5, "var(--muted)", "600");
+        }
+      });
+
+      // 3. Nodes
+      d.nodes.forEach((n) => {
+        const g = svgEl("g", { class: `bpmn-node ${selectedId === n.id ? "selected" : ""}`, "data-id": n.id });
+        g.addEventListener("click", (e) => {
+          e.stopPropagation();
+          selectNode(n);
+        });
+
+        if (n.type === "start") {
+          g.appendChild(svgEl("circle", {
+            class: "node-shape",
+            cx: n.x, cy: n.y, r: 19,
+            fill: "var(--event-start-fill)", stroke: "var(--event-start-stroke)", "stroke-width": 2.2
+          }));
+          if (n.eventType === "message") {
+            g.appendChild(svgEl("rect", {
+              x: n.x - 8, y: n.y - 5.5, width: 16, height: 11, rx: 1.5,
+              fill: "none", stroke: "var(--event-start-stroke)", "stroke-width": 1.4
+            }));
+            g.appendChild(svgEl("path", {
+              d: `M ${n.x - 8} ${n.y - 5} L ${n.x} ${n.y + 1} L ${n.x + 8} ${n.y - 5}`,
+              fill: "none", stroke: "var(--event-start-stroke)", "stroke-width": 1.4
+            }));
+          }
+          if (n.label) addMultilineText(g, n.x, n.y + 34, n.label, 11, "var(--text)", "600", 13);
+        } else if (n.type === "end") {
+          g.appendChild(svgEl("circle", {
+            class: "node-shape",
+            cx: n.x, cy: n.y, r: 19,
+            fill: "var(--event-end-fill)", stroke: "var(--event-end-stroke)", "stroke-width": 4.2
+          }));
+          if (n.label) addMultilineText(g, n.x, n.y + 34, n.label, 11, "var(--text)", "700", 13);
+        } else if (n.type === "gateway") {
+          const r = 24;
+          g.appendChild(svgEl("polygon", {
+            class: "node-shape",
+            points: `${n.x},${n.y - r} ${n.x + r},${n.y} ${n.x},${n.y + r} ${n.x - r},${n.y}`,
+            fill: "var(--gateway-fill)", stroke: "var(--gateway-stroke)", "stroke-width": 2.2
+          }));
+          const sym = n.gw === "AND" ? "+" : "×";
+          addMultilineText(g, n.x, n.y, sym, 22, "var(--gateway-stroke)", "800");
+          if (n.label) addMultilineText(g, n.x, n.y + 39, n.label, 10.5, "var(--muted)", "700", 12);
+        } else if (n.type === "data") {
+          const w = 48, h = 56, fold = 12;
+          const x0 = n.x - w / 2, y0 = n.y - h / 2;
+          g.appendChild(svgEl("path", {
+            class: "node-shape",
+            d: `M ${x0} ${y0} L ${x0 + w - fold} ${y0} L ${x0 + w} ${y0 + fold} L ${x0 + w} ${y0 + h} L ${x0} ${y0 + h} Z`,
+            fill: "var(--data-fill)", stroke: "var(--data-stroke)", "stroke-width": 1.8
+          }));
+          g.appendChild(svgEl("path", {
+            d: `M ${x0 + w - fold} ${y0} L ${x0 + w - fold} ${y0 + fold} L ${x0 + w} ${y0 + fold}`,
+            fill: "none", stroke: "var(--data-stroke)", "stroke-width": 1.5
+          }));
+          if (n.label) addMultilineText(g, n.x, n.y + 44, n.label, 10.5, "var(--text)", "600", 12);
+        } else {
+          // Task / Subprocess
+          const x0 = n.x - n.w / 2, y0 = n.y - n.h / 2;
+          g.appendChild(svgEl("rect", {
+            class: "node-shape",
+            x: x0, y: y0, width: n.w, height: n.h, rx: 10,
+            fill: "var(--task-fill)", stroke: "var(--task-stroke)", "stroke-width": 2
+          }));
+          // Task badge icon top-left
+          const iconText = n.taskType === "service" ? "⚙" : n.taskType === "subprocess" ? "⊞" : "👤";
+          const tIcon = svgEl("text", {
+            x: x0 + 10, y: y0 + 15, "font-size": 12, fill: "var(--accent)"
+          });
+          tIcon.textContent = iconText;
+          g.appendChild(tIcon);
+          if (n.taskType === "subprocess") {
+            g.appendChild(svgEl("rect", {
+              x: n.x - 7, y: y0 + n.h - 15, width: 14, height: 12, rx: 2,
+              fill: "none", stroke: "var(--task-stroke)", "stroke-width": 1.4
+            }));
+            addMultilineText(g, n.x, y0 + n.h - 9, "+", 11, "var(--task-stroke)", "700");
+          }
+          addMultilineText(g, n.x, n.y + 2, n.label, 11.5, "var(--text)", "600", 14.5);
+        }
+
+        viewport.appendChild(g);
+      });
+    }
+
+    function selectNode(node) {
+      selectedId = node.id;
+      document.querySelectorAll(".bpmn-node").forEach((el) => {
+        el.classList.toggle("selected", el.getAttribute("data-id") === node.id);
+      });
+      const typeNames = {
+        start: "Evento de Inicio",
+        end: "Evento de Fin",
+        gateway: `Compuerta ${node.gw || "XOR"}`,
+        task: node.taskType === "subprocess" ? "Subproceso" : "Actividad / Tarea",
+        data: "Objeto de Datos"
+      };
+      document.getElementById("ins-type").textContent = typeNames[node.type] || "Elemento BPMN";
+      document.getElementById("ins-title").textContent = node.label.replace(/\n/g, " ");
+      document.getElementById("ins-actor").textContent = node.actor || "Sistema";
+      document.getElementById("ins-desc").textContent = node.desc || "";
+      const refsEl = document.getElementById("ins-refs");
+      refsEl.innerHTML = "";
+      (node.refs || []).forEach((r) => {
+        const span = document.createElement("span");
+        span.className = "code-pill";
+        span.textContent = r;
+        refsEl.appendChild(span);
+      });
+    }
+
+    // Tabs
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        currentView = btn.dataset.view;
+        selectedId = null;
+        renderDiagram();
+        fitToScreen();
+      });
+    });
+
+    // Pan & Zoom
+    let dragging = false, startX = 0, startY = 0;
+    wrap.addEventListener("mousedown", (e) => {
+      if (e.target.closest(".bpmn-node")) return;
+      dragging = true;
+      startX = e.clientX - panX;
+      startY = e.clientY - panY;
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!dragging) return;
+      panX = e.clientX - startX;
+      panY = e.clientY - startY;
+      applyTransform();
+    });
+    window.addEventListener("mouseup", () => { dragging = false; });
+
+    wrap.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const factor = e.deltaY < 0 ? 1.1 : 0.9;
+      const rect = wrap.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      const nextScale = Math.max(0.22, Math.min(2.2, scale * factor));
+      panX = mx - (mx - panX) * (nextScale / scale);
+      panY = my - (my - panY) * (nextScale / scale);
+      scale = nextScale;
+      applyTransform();
+    }, { passive: false });
+
+    document.getElementById("btn-zoom-in").addEventListener("click", () => {
+      scale = Math.min(2.2, scale * 1.15);
+      applyTransform();
+    });
+    document.getElementById("btn-zoom-out").addEventListener("click", () => {
+      scale = Math.max(0.22, scale * 0.85);
+      applyTransform();
+    });
+    document.getElementById("btn-fit").addEventListener("click", fitToScreen);
+    document.getElementById("btn-theme").addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+    });
+    document.getElementById("btn-inspector").addEventListener("click", () => {
+      workspace.classList.toggle("inspector-closed");
+      setTimeout(fitToScreen, 50);
+    });
+
+    renderDiagram();
+    fitToScreen();
+    window.addEventListener("resize", fitToScreen);
+  </script>
+</body>
+</html>

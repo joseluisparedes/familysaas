@@ -59,7 +59,8 @@ export default defineConfig({
       manifest: {
         name: "FamilySaaS",
         short_name: "FamilySaaS",
-        description: "Plataforma modular para gestión de compras y listas compartidas",
+        description:
+          "Plataforma modular para gestión de compras y listas compartidas",
         theme_color: "#1B5E3F",
         background_color: "#FAF8F5",
         display: "standalone",

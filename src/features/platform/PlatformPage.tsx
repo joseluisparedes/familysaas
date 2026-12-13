@@ -1,4 +1,4 @@
-import {
+﻿import {
   Activity,
   Building2,
   Check,
@@ -6,9 +6,11 @@ import {
   ChevronUp,
   CreditCard,
   LogOut,
+  Moon,
   Pencil,
   Plus,
   ShieldAlert,
+  Sun,
   Trash2,
   UserPlus,
   Users,
@@ -18,6 +20,7 @@ import { type FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useHogar } from "@/context/HogarContext";
 import { formatPen } from "@/lib/exportCycle";
+import { useTheme } from "@/lib/theme";
 import type { RolHogar } from "@/types/hogar";
 
 export function PlatformPage() {
@@ -43,6 +46,7 @@ export function PlatformPage() {
     runOverdueCheck,
   } = useHogar();
   const navigate = useNavigate();
+  const { theme, toggleTheme } = useTheme();
 
   const isReadOnlySupport = session.platformPerfil === "soporte";
 
@@ -102,54 +106,71 @@ export function PlatformPage() {
   const totalIngresos = pagos.reduce((acc, p) => acc + p.monto_centimos, 0);
 
   return (
-    <div className="min-h-screen bg-canvas text-ink">
-      <header className="border-b border-border-subtle bg-ink px-4 py-4 text-white md:px-8">
-        <div className="mx-auto flex max-w-6xl items-center justify-between">
+    <div className="min-h-screen bg-canvas text-main">
+      <header className="border-b border-border bg-card px-4 py-4 text-main md:px-8">
+        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-white/70">
+            <p className="font-display text-xs font-semibold uppercase tracking-wider text-primary">
               Módulo P — Administración de Plataforma SaaS
             </p>
-            <h1 className="font-display text-xl font-extrabold">
+            <h1 className="font-display text-xl font-extrabold text-main">
               {session.platformNombre ?? "Panel Super Admin"}
             </h1>
           </div>
-          <button
-            type="button"
-            onClick={() => {
-              logout();
-              navigate("/login");
-            }}
-            className="tap-press inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-white/10 px-3.5 text-xs font-bold text-white hover:bg-white/20"
-          >
-            <LogOut className="h-4 w-4" aria-hidden="true" />
-            Salir
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={
+                theme === "dark"
+                  ? "Cambiar a modo claro"
+                  : "Cambiar a modo oscuro"
+              }
+              className="tap-press flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-canvas text-muted hover:text-main"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Moon className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                logout();
+                navigate("/login");
+              }}
+              className="tap-press inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-canvas px-3.5 text-xs font-bold text-main hover:bg-surface-alt"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+              Salir
+            </button>
+          </div>
         </div>
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6 md:px-8">
         {/* Aviso privacidad operativa RF-P.6 */}
-        <div className="flex items-center gap-2.5 rounded-2xl border border-brand/30 bg-brand-soft px-4 py-3 text-xs font-semibold text-brand">
-          <ShieldAlert className="h-4 w-4 shrink-0" aria-hidden="true" />
+        <div className="alert-info-ui flex items-center gap-2.5 rounded-2xl px-4 py-3 text-xs font-semibold">
+          <ShieldAlert
+            className="h-4 w-4 shrink-0 text-info"
+            aria-hidden="true"
+          />
           Aislamiento SaaS activo: las listas de compras y precios internos de
           cada familia no son visibles desde este panel.
         </div>
 
         {/* Indicadores globales RF-P.19 */}
         <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
-          <div className="rounded-2xl border border-border-subtle bg-surface p-4">
-            <p className="text-xs font-semibold text-ink-muted">
-              Hogares totales
-            </p>
-            <p className="mt-1 font-display text-2xl font-extrabold text-ink">
+          <div className="card-ui">
+            <p className="text-xs font-semibold text-muted">Hogares totales</p>
+            <p className="mt-1 font-display text-2xl font-extrabold text-main tabular-nums">
               {hogares.length}
             </p>
           </div>
-          <div className="rounded-2xl border border-border-subtle bg-surface p-4">
-            <p className="text-xs font-semibold text-ink-muted">
-              Activos / Prueba
-            </p>
-            <p className="mt-1 font-display text-2xl font-extrabold text-brand">
+          <div className="rounded-2xl border border-border bg-card p-4">
+            <p className="text-xs font-semibold text-muted">Activos / Prueba</p>
+            <p className="mt-1 font-display text-2xl font-extrabold text-primary">
               {
                 hogares.filter(
                   (h) => h.estado === "activo" || h.estado === "prueba",
@@ -157,18 +178,18 @@ export function PlatformPage() {
               }
             </p>
           </div>
-          <div className="rounded-2xl border border-border-subtle bg-surface p-4">
-            <p className="text-xs font-semibold text-ink-muted">Usuarios</p>
-            <p className="mt-1 font-display text-2xl font-extrabold text-ink">
+          <div className="rounded-2xl border border-border bg-card p-4">
+            <p className="text-xs font-semibold text-muted">Usuarios</p>
+            <p className="mt-1 font-display text-2xl font-extrabold text-main">
               {allUsuarios.length}
             </p>
           </div>
           {!isReadOnlySupport && (
-            <div className="rounded-2xl border border-border-subtle bg-surface p-4">
-              <p className="text-xs font-semibold text-ink-muted">
+            <div className="rounded-2xl border border-border bg-card p-4">
+              <p className="text-xs font-semibold text-muted">
                 Ingresos registrados
               </p>
-              <p className="mt-1 font-display text-2xl font-extrabold text-ink tabular-nums-pen">
+              <p className="mt-1 font-display text-2xl font-extrabold text-main tabular-nums">
                 {formatPen(totalIngresos)}
               </p>
             </div>
@@ -177,12 +198,9 @@ export function PlatformPage() {
 
         {/* Alta manual de hogar */}
         {!isReadOnlySupport && (
-          <form
-            onSubmit={handleCreate}
-            className="rounded-2xl border border-border-subtle bg-surface p-5 shadow-xs"
-          >
-            <h2 className="flex items-center gap-2 font-display text-base font-extrabold">
-              <Building2 className="h-4 w-4 text-brand" aria-hidden="true" />
+          <form onSubmit={handleCreate} className="card-ui p-5">
+            <h2 className="flex items-center gap-2 font-display text-base font-extrabold text-main">
+              <Building2 className="h-4 w-4 text-primary" aria-hidden="true" />
               Alta manual de Hogar (v1)
             </h2>
             <div className="mt-3 grid gap-2.5 sm:grid-cols-6">
@@ -191,7 +209,7 @@ export function PlatformPage() {
                 placeholder="Nombre (ej. Familia Quispe)"
                 value={nombreHogar}
                 onChange={(e) => setNombreHogar(e.target.value)}
-                className="min-h-11 rounded-xl border border-border-subtle bg-canvas px-3 text-sm"
+                className="input-ui px-3 text-base"
                 required
               />
               <input
@@ -199,7 +217,7 @@ export function PlatformPage() {
                 placeholder="Código (ej. casa-quispe)"
                 value={codigoHogar}
                 onChange={(e) => setCodigoHogar(e.target.value)}
-                className="min-h-11 rounded-xl border border-border-subtle bg-canvas px-3 font-mono text-sm"
+                className="input-ui px-3 font-mono text-base"
                 required
               />
               <input
@@ -207,7 +225,7 @@ export function PlatformPage() {
                 placeholder="Nombre propietario"
                 value={propNombre}
                 onChange={(e) => setPropNombre(e.target.value)}
-                className="min-h-11 rounded-xl border border-border-subtle bg-canvas px-3 text-sm"
+                className="input-ui px-3 text-base"
                 required
               />
               <input
@@ -215,13 +233,13 @@ export function PlatformPage() {
                 placeholder="Correo propietario"
                 value={propCorreo}
                 onChange={(e) => setPropCorreo(e.target.value)}
-                className="min-h-11 rounded-xl border border-border-subtle bg-canvas px-3 text-sm"
+                className="input-ui px-3 text-base"
                 required
               />
               <select
                 value={planId}
                 onChange={(e) => setPlanId(e.target.value)}
-                className="min-h-11 rounded-xl border border-border-subtle bg-canvas px-3 text-sm"
+                className="input-ui px-3 text-base"
               >
                 {planes.map((p) => (
                   <option key={p.id} value={p.id}>
@@ -231,7 +249,7 @@ export function PlatformPage() {
               </select>
               <button
                 type="submit"
-                className="tap-press flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-bold text-white"
+                className="tap-press btn-primary-ui flex items-center justify-center gap-1.5 px-4 text-base"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 Crear Hogar
@@ -255,7 +273,7 @@ export function PlatformPage() {
                     `Verificación de mora ejecutada: ${count} hogar(es) suspendido(s).`,
                   );
                 }}
-                className="tap-press min-h-10 rounded-xl border border-border-subtle bg-surface px-3 text-xs font-bold text-ink"
+                className="tap-press min-h-11 rounded-xl border border-border bg-card px-3 text-xs font-bold text-main"
               >
                 Ejecutar suspensión por mora
               </button>
@@ -263,12 +281,12 @@ export function PlatformPage() {
           </div>
 
           {overdueMsg && (
-            <p className="rounded-xl bg-pendiente-soft px-3 py-2 text-xs font-semibold text-pendiente">
+            <p className="rounded-xl bg-warning/18 px-3 py-2 text-xs font-semibold text-warning">
               {overdueMsg}
             </p>
           )}
           {feedback && (
-            <p className="rounded-xl bg-no-encontrado-soft px-3 py-2 text-xs font-semibold text-no-encontrado">
+            <p className="rounded-xl bg-danger/18 px-3 py-2 text-xs font-semibold text-danger">
               {feedback}
             </p>
           )}
@@ -285,7 +303,7 @@ export function PlatformPage() {
               return (
                 <div
                   key={h.id}
-                  className="rounded-2xl border border-border-subtle bg-surface p-4"
+                  className="rounded-2xl border border-border bg-card p-4"
                 >
                   {isEditingHogar ? (
                     <div className="grid gap-2 sm:grid-cols-12">
@@ -299,7 +317,7 @@ export function PlatformPage() {
                           }))
                         }
                         aria-label="Editar nombre de familia"
-                        className="min-h-10 rounded-xl border border-border-subtle bg-canvas px-3 text-sm sm:col-span-4"
+                        className="min-h-11 rounded-xl border border-border bg-canvas px-3 text-base sm:col-span-4"
                       />
                       <input
                         type="text"
@@ -311,7 +329,7 @@ export function PlatformPage() {
                           }))
                         }
                         aria-label="Editar código de familia"
-                        className="min-h-10 rounded-xl border border-border-subtle bg-canvas px-3 font-mono text-sm sm:col-span-3"
+                        className="min-h-11 rounded-xl border border-border bg-canvas px-3 font-mono text-base sm:col-span-3"
                       />
                       <select
                         value={editHogarDraft.planId}
@@ -322,7 +340,7 @@ export function PlatformPage() {
                           }))
                         }
                         aria-label="Editar plan"
-                        className="min-h-10 rounded-xl border border-border-subtle bg-canvas px-3 text-sm sm:col-span-3"
+                        className="min-h-11 rounded-xl border border-border bg-canvas px-3 text-base sm:col-span-3"
                       >
                         {planes.map((p) => (
                           <option key={p.id} value={p.id}>
@@ -337,7 +355,7 @@ export function PlatformPage() {
                             updateHogarPlatform(h.id, editHogarDraft);
                             setEditingHogarId(null);
                           }}
-                          className="flex min-h-10 flex-1 items-center justify-center gap-1 rounded-xl bg-brand px-2 text-xs font-bold text-white"
+                          className="flex min-h-11 flex-1 items-center justify-center gap-1 rounded-xl bg-primary px-2 text-xs font-bold text-primary-fg"
                         >
                           <Check className="h-3.5 w-3.5" />
                           Guardar
@@ -346,7 +364,7 @@ export function PlatformPage() {
                           type="button"
                           onClick={() => setEditingHogarId(null)}
                           aria-label="Cancelar edición de familia"
-                          className="flex min-h-10 w-10 items-center justify-center rounded-xl border border-border-subtle bg-canvas text-ink-muted"
+                          className="flex min-h-11 w-10 items-center justify-center rounded-xl border border-border bg-canvas text-muted"
                         >
                           <X className="h-4 w-4" />
                         </button>
@@ -355,13 +373,13 @@ export function PlatformPage() {
                   ) : (
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <p className="font-display text-base font-bold text-ink">
+                        <p className="font-display text-base font-bold text-main">
                           {h.nombre}{" "}
-                          <span className="font-mono text-xs text-ink-muted">
+                          <span className="font-mono text-xs text-muted">
                             ({h.codigo})
                           </span>
                         </p>
-                        <p className="text-xs text-ink-muted">
+                        <p className="text-xs text-muted">
                           Plan: {plan?.nombre ?? "—"} · Estado:{" "}
                           <strong>{h.estado}</strong> · Pago:{" "}
                           <strong>{sub?.estado_pago ?? "—"}</strong> · Usuarios:{" "}
@@ -378,7 +396,7 @@ export function PlatformPage() {
                               isUsersExpanded ? null : h.id,
                             );
                           }}
-                          className="tap-press inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-border-subtle bg-canvas px-3 text-xs font-bold text-ink"
+                          className="tap-press inline-flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-canvas px-3 text-xs font-bold text-main"
                         >
                           <Users className="h-3.5 w-3.5" aria-hidden="true" />
                           Usuarios ({hogarUsers.length})
@@ -395,10 +413,10 @@ export function PlatformPage() {
                               type="button"
                               title="Activar o desactivar acceso al módulo de Listas de Mercado para este hogar"
                               onClick={() => toggleHogarCompras(h.id)}
-                              className={`tap-press min-h-9 rounded-xl px-3 text-xs font-bold ${
+                              className={`tap-press min-h-11 rounded-xl px-3 text-xs font-bold ${
                                 comprasActivo
-                                  ? "bg-brand-soft text-brand"
-                                  : "bg-no-encontrado-soft text-no-encontrado"
+                                  ? "bg-primary-soft text-primary"
+                                  : "bg-danger/18 text-danger"
                               }`}
                             >
                               Listas de Mercado: {comprasActivo ? "ON" : "OFF"}
@@ -410,11 +428,12 @@ export function PlatformPage() {
                                 onClick={() =>
                                   registerPagoManual({
                                     suscripcionId: sub.id,
-                                    montoCentimos: plan?.precio_centimos ?? 2900,
+                                    montoCentimos:
+                                      plan?.precio_centimos ?? 2900,
                                     medio: "Yape",
                                   })
                                 }
-                                className="tap-press inline-flex min-h-9 items-center gap-1 rounded-xl bg-ink px-3 text-xs font-bold text-white"
+                                className="tap-press inline-flex min-h-11 items-center gap-1 rounded-xl bg-secondary px-3 text-xs font-bold text-secondary-fg"
                               >
                                 <CreditCard className="h-3.5 w-3.5" />
                                 Registrar pago Yape
@@ -431,7 +450,7 @@ export function PlatformPage() {
                                     : "suspendido",
                                 )
                               }
-                              className="tap-press min-h-9 rounded-xl border border-border-subtle px-3 text-xs font-bold"
+                              className="tap-press min-h-11 rounded-xl border border-border px-3 text-xs font-bold"
                             >
                               {h.estado === "suspendido"
                                 ? "Reactivar"
@@ -450,7 +469,7 @@ export function PlatformPage() {
                               }}
                               aria-label={`Editar familia ${h.nombre}`}
                               title="Editar familia"
-                              className="tap-press flex h-9 w-9 items-center justify-center rounded-xl border border-border-subtle text-ink-muted hover:bg-brand-soft hover:text-brand"
+                              className="tap-press flex h-9 w-9 items-center justify-center rounded-xl border border-border text-muted hover:bg-primary-soft hover:text-primary"
                             >
                               <Pencil className="h-4 w-4" />
                             </button>
@@ -462,7 +481,7 @@ export function PlatformPage() {
                               }
                               aria-label={`Eliminar familia ${h.nombre}`}
                               title="Eliminar familia"
-                              className="tap-press flex h-9 w-9 items-center justify-center rounded-xl border border-border-subtle text-ink-muted hover:bg-no-encontrado-soft hover:text-no-encontrado"
+                              className="tap-press flex h-9 w-9 items-center justify-center rounded-xl border border-border text-muted hover:bg-danger/18 hover:text-danger"
                             >
                               <Trash2 className="h-4 w-4" />
                             </button>
@@ -474,9 +493,9 @@ export function PlatformPage() {
 
                   {/* Panel expandible de usuarios de esta familia */}
                   {isUsersExpanded && (
-                    <div className="mt-4 space-y-3 border-t border-border-subtle pt-4">
+                    <div className="mt-4 space-y-3 border-t border-border pt-4">
                       {!isReadOnlySupport && (
-                        <div className="grid gap-2 rounded-xl border border-border-subtle bg-canvas p-3 sm:grid-cols-12">
+                        <div className="grid gap-2 rounded-xl border border-border bg-canvas p-3 sm:grid-cols-12">
                           <input
                             type="text"
                             placeholder="Nombre completo"
@@ -487,7 +506,7 @@ export function PlatformPage() {
                                 nombre: e.target.value,
                               }))
                             }
-                            className="min-h-10 rounded-xl border border-border-subtle bg-surface px-3 text-xs sm:col-span-4"
+                            className="min-h-11 rounded-xl border border-border bg-card px-3 text-base sm:col-span-4"
                           />
                           <input
                             type="email"
@@ -499,7 +518,7 @@ export function PlatformPage() {
                                 correo: e.target.value,
                               }))
                             }
-                            className="min-h-10 rounded-xl border border-border-subtle bg-surface px-3 text-xs sm:col-span-4"
+                            className="min-h-11 rounded-xl border border-border bg-card px-3 text-base sm:col-span-4"
                           />
                           <select
                             value={newUserDraft.rol}
@@ -510,7 +529,7 @@ export function PlatformPage() {
                               }))
                             }
                             aria-label="Rol del nuevo usuario"
-                            className="min-h-10 rounded-xl border border-border-subtle bg-surface px-2.5 text-xs sm:col-span-2"
+                            className="min-h-11 rounded-xl border border-border bg-card px-2.5 text-base sm:col-span-2"
                           >
                             <option value="solicitante">Solicitante</option>
                             <option value="comprador">Comprador</option>
@@ -538,7 +557,7 @@ export function PlatformPage() {
                                 rol: "solicitante",
                               });
                             }}
-                            className="tap-press flex min-h-10 items-center justify-center gap-1 rounded-xl bg-brand px-3 text-xs font-bold text-white disabled:opacity-50 sm:col-span-2"
+                            className="tap-press flex min-h-11 items-center justify-center gap-1 rounded-xl bg-primary px-3 text-xs font-bold text-primary-fg disabled:opacity-50 sm:col-span-2"
                           >
                             <UserPlus className="h-3.5 w-3.5" />
                             Agregar
@@ -547,7 +566,7 @@ export function PlatformPage() {
                       )}
 
                       {hogarUsers.length === 0 ? (
-                        <p className="text-xs text-ink-muted">
+                        <p className="text-xs text-muted">
                           Esta familia no tiene usuarios registrados.
                         </p>
                       ) : (
@@ -558,7 +577,7 @@ export function PlatformPage() {
                               return (
                                 <div
                                   key={u.id}
-                                  className="grid gap-2 rounded-xl border border-brand/40 bg-brand-soft/30 p-2.5 sm:grid-cols-12"
+                                  className="grid gap-2 rounded-xl border border-primary/40 bg-primary-soft/30 p-2.5 sm:grid-cols-12"
                                 >
                                   <input
                                     type="text"
@@ -570,7 +589,7 @@ export function PlatformPage() {
                                       }))
                                     }
                                     aria-label="Editar nombre usuario"
-                                    className="min-h-9 rounded-lg border border-border-subtle bg-surface px-2.5 text-xs sm:col-span-3"
+                                    className="min-h-11 rounded-lg border border-border bg-card px-2.5 text-base sm:col-span-3"
                                   />
                                   <input
                                     type="email"
@@ -582,7 +601,7 @@ export function PlatformPage() {
                                       }))
                                     }
                                     aria-label="Editar correo usuario"
-                                    className="min-h-9 rounded-lg border border-border-subtle bg-surface px-2.5 text-xs sm:col-span-4"
+                                    className="min-h-11 rounded-lg border border-border bg-card px-2.5 text-base sm:col-span-4"
                                   />
                                   <select
                                     value={editUserDraft.rol}
@@ -593,13 +612,17 @@ export function PlatformPage() {
                                       }))
                                     }
                                     aria-label="Editar rol usuario"
-                                    className="min-h-9 rounded-lg border border-border-subtle bg-surface px-2 text-xs sm:col-span-2"
+                                    className="min-h-11 rounded-lg border border-border bg-card px-2 text-base sm:col-span-2"
                                   >
-                                    <option value="solicitante">Solicitante</option>
+                                    <option value="solicitante">
+                                      Solicitante
+                                    </option>
                                     <option value="comprador">Comprador</option>
-                                    <option value="propietario">Propietario</option>
+                                    <option value="propietario">
+                                      Propietario
+                                    </option>
                                   </select>
-                                  <label className="flex items-center gap-1.5 text-xs font-semibold text-ink sm:col-span-1">
+                                  <label className="flex items-center gap-1.5 text-xs font-semibold text-main sm:col-span-1">
                                     <input
                                       type="checkbox"
                                       checked={editUserDraft.activo}
@@ -627,7 +650,7 @@ export function PlatformPage() {
                                         setFeedback(null);
                                         setEditingUserId(null);
                                       }}
-                                      className="flex min-h-9 flex-1 items-center justify-center rounded-lg bg-brand px-2 text-xs font-bold text-white"
+                                      className="flex min-h-11 flex-1 items-center justify-center rounded-lg bg-primary px-2 text-base font-bold text-primary-fg"
                                     >
                                       <Check className="h-3.5 w-3.5" />
                                     </button>
@@ -635,7 +658,7 @@ export function PlatformPage() {
                                       type="button"
                                       onClick={() => setEditingUserId(null)}
                                       aria-label="Cancelar"
-                                      className="flex min-h-9 w-9 items-center justify-center rounded-lg border border-border-subtle bg-surface text-ink-muted"
+                                      className="flex min-h-11 w-9 items-center justify-center rounded-lg border border-border bg-card text-muted"
                                     >
                                       <X className="h-3.5 w-3.5" />
                                     </button>
@@ -647,16 +670,16 @@ export function PlatformPage() {
                             return (
                               <div
                                 key={u.id}
-                                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-canvas px-3 py-2"
+                                className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-canvas px-3 py-2"
                               >
                                 <div className="min-w-0">
-                                  <p className="text-xs font-bold text-ink">
+                                  <p className="text-xs font-bold text-main">
                                     {u.nombre}{" "}
-                                    <span className="font-mono font-normal text-ink-muted">
+                                    <span className="font-mono font-normal text-muted">
                                       ({u.usuario})
                                     </span>
                                   </p>
-                                  <p className="text-[11px] text-ink-muted">
+                                  <p className="text-[11px] text-muted">
                                     Rol: <strong>{u.rol}</strong> ·{" "}
                                     {u.activo ? "Activo" : "Desactivado"}
                                   </p>
@@ -676,15 +699,17 @@ export function PlatformPage() {
                                         });
                                       }}
                                       aria-label={`Editar usuario ${u.nombre}`}
-                                      className="rounded-lg p-1.5 text-ink-muted hover:bg-brand-soft hover:text-brand"
+                                      className="rounded-lg p-1.5 text-muted hover:bg-primary-soft hover:text-primary"
                                     >
                                       <Pencil className="h-3.5 w-3.5" />
                                     </button>
                                     <button
                                       type="button"
-                                      onClick={() => deleteUsuarioPlatform(u.id)}
+                                      onClick={() =>
+                                        deleteUsuarioPlatform(u.id)
+                                      }
                                       aria-label={`Eliminar usuario ${u.nombre}`}
-                                      className="rounded-lg p-1.5 text-ink-muted hover:bg-no-encontrado-soft hover:text-no-encontrado"
+                                      className="rounded-lg p-1.5 text-muted hover:bg-danger/18 hover:text-danger"
                                     >
                                       <Trash2 className="h-3.5 w-3.5" />
                                     </button>
@@ -704,15 +729,15 @@ export function PlatformPage() {
         </section>
 
         {/* Auditoría */}
-        <section className="rounded-2xl border border-border-subtle bg-surface p-4">
-          <h2 className="mb-2 flex items-center gap-1.5 font-display text-sm font-extrabold text-ink">
-            <Activity className="h-4 w-4 text-brand" aria-hidden="true" />
+        <section className="rounded-2xl border border-border bg-card p-4">
+          <h2 className="mb-2 flex items-center gap-1.5 font-display text-sm font-extrabold text-main">
+            <Activity className="h-4 w-4 text-primary" aria-hidden="true" />
             Registro de auditoría
           </h2>
-          <div className="space-y-1.5 text-xs text-ink-muted">
+          <div className="space-y-1.5 text-xs text-muted">
             {auditoria.map((a) => (
               <p key={a.id}>
-                <span className="font-mono font-semibold text-ink">
+                <span className="font-mono font-semibold text-main">
                   {a.accion}
                 </span>{" "}
                 · {a.hogar_nombre ?? "Sistema"} — {a.detalle}
@@ -727,15 +752,17 @@ export function PlatformPage() {
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4"
         >
-          <div className="w-full max-w-sm rounded-2xl bg-surface p-5 shadow-xl">
-            <h3 className="font-display text-lg font-extrabold text-ink">
+          <div className="card-ui w-full max-w-sm p-5">
+            <h3 className="font-display text-lg font-extrabold text-main">
               ¿Eliminar familia?
             </h3>
-            <p className="mt-1 text-xs text-ink-muted">
+            <p className="mt-1 text-xs text-muted">
               Se eliminará{" "}
-              <span className="font-bold text-ink">{deletingHogar.nombre}</span>{" "}
+              <span className="font-bold text-main">
+                {deletingHogar.nombre}
+              </span>{" "}
               junto con todos sus usuarios y listas. Esta acción no se puede
               deshacer.
             </p>
@@ -743,7 +770,7 @@ export function PlatformPage() {
               <button
                 type="button"
                 onClick={() => setDeletingHogar(null)}
-                className="min-h-10 rounded-xl border border-border-subtle px-4 text-xs font-bold text-ink-muted"
+                className="min-h-11 rounded-xl border border-border px-4 text-xs font-bold text-muted hover:text-main"
               >
                 Cancelar
               </button>
@@ -753,7 +780,7 @@ export function PlatformPage() {
                   deleteHogarPlatform(deletingHogar.id);
                   setDeletingHogar(null);
                 }}
-                className="min-h-10 rounded-xl bg-no-encontrado px-4 text-xs font-bold text-white"
+                className="min-h-11 rounded-xl bg-danger px-4 font-display text-xs font-semibold text-white"
               >
                 Sí, eliminar
               </button>

@@ -1,14 +1,13 @@
 import {
-  CheckCircle2,
+  Check,
   Clock,
   FileDown,
   MapPin,
   Plus,
   Share2,
-  WifiOff,
   XCircle,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { BuyerAddProductModal } from "@/components/BuyerAddProductModal";
 import { useHogar } from "@/context/HogarContext";
 import {
@@ -32,8 +31,6 @@ export function CompraEnRutaPage() {
     addProducto,
     closeCiclo,
     getLastPriceForProduct,
-    online,
-    setOnline,
   } = useHogar();
 
   const openCycles = ciclos.filter((c) => c.estado !== "cerrado");
@@ -42,9 +39,14 @@ export function CompraEnRutaPage() {
   );
   const [onlyPending, setOnlyPending] = useState(false);
   const [priceDrafts, setPriceDrafts] = useState<Record<string, string>>({});
-  const [qtyDrafts, setQtyDrafts] = useState<Record<string, string>>({});
   const [showCloseModal, setShowCloseModal] = useState(false);
   const [showAddModal, setShowAddModal] = useState(false);
+
+  useEffect(() => {
+    const onQuickAdd = () => setShowAddModal(true);
+    window.addEventListener("hogar:quick-add", onQuickAdd);
+    return () => window.removeEventListener("hogar:quick-add", onQuickAdd);
+  }, []);
   const [transferMode, setTransferMode] = useState<"none" | "new" | "existing">(
     "new",
   );
@@ -56,7 +58,6 @@ export function CompraEnRutaPage() {
   const activeLugarId = activeCycle
     ? (activeLugarByCiclo[activeCycle.id] ?? "")
     : "";
-  const activeLugar = lugares.find((l) => l.id === activeLugarId);
 
   const cycleItems = useMemo(
     () => itemsCiclo.filter((it) => it.ciclo_id === activeCycle?.id),
@@ -91,11 +92,11 @@ export function CompraEnRutaPage() {
 
   if (!activeCycle) {
     return (
-      <div className="rounded-2xl border border-border-subtle bg-surface p-8 text-center">
-        <p className="font-display text-lg font-bold text-ink">
+      <div className="card-ui p-8 text-center">
+        <p className="font-display text-lg font-bold text-main">
           No hay ciclos activos para comprar
         </p>
-        <p className="mt-1 text-sm text-ink-muted">
+        <p className="mt-1 text-sm text-muted">
           Crea o reabre un ciclo desde la pestaña Ciclos.
         </p>
       </div>
@@ -113,88 +114,34 @@ export function CompraEnRutaPage() {
       estado,
       lugarId: activeLugarId || undefined,
       precioCentimos: parsedCentimos,
-      cantidadComprada: qtyDrafts[itemId] || undefined,
     });
   };
 
   return (
     <div className="space-y-4">
-      {/* Cabecera "Estoy en..." */}
-      <div className="rounded-2xl border border-border-subtle bg-surface p-4 shadow-xs">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="text-xs font-bold uppercase tracking-wide text-ink-muted">
-              Recorrido de compra
-            </p>
-            <h1 className="font-display text-xl font-extrabold text-ink">
+      {/* Cabecera */}
+      <div className="space-y-2.5">
+        <div className="flex items-center justify-between gap-2">
+          {openCycles.length === 1 ? (
+            <h1 className="truncate font-display text-lg font-extrabold text-main">
               {activeCycle.nombre}
             </h1>
-            {openCycles.length > 1 && (
-              <select
-                aria-label="Cambiar ciclo en compra"
-                value={activeCycle.id}
-                onChange={(e) => setSelectedCycleId(e.target.value)}
-                className="mt-1 rounded-lg border border-border-subtle bg-canvas px-2 py-1 text-xs font-semibold"
-              >
-                {openCycles.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.nombre}
-                  </option>
-                ))}
-              </select>
-            )}
-          </div>
+          ) : (
+            <select
+              aria-label="Cambiar ciclo en compra"
+              value={activeCycle.id}
+              onChange={(e) => setSelectedCycleId(e.target.value)}
+              className="h-10 min-w-0 flex-1 truncate rounded-full border border-border bg-card px-3.5 font-display text-base font-bold text-main focus:border-primary focus:outline-none"
+            >
+              {openCycles.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.nombre}
+                </option>
+              ))}
+            </select>
+          )}
 
-          <button
-            type="button"
-            onClick={() => setOnline(!online)}
-            className="tap-press inline-flex min-h-9 items-center gap-1.5 rounded-xl border border-border-subtle bg-canvas px-3 text-xs font-semibold text-ink-muted"
-          >
-            <WifiOff className="h-3.5 w-3.5" aria-hidden="true" />
-            {online ? "Simular sin señal" : "Volver a estar en línea"}
-          </button>
-        </div>
-
-        <div className="mt-3">
-          <p className="mb-2 flex items-center gap-1.5 text-xs font-bold text-ink-muted">
-            <MapPin className="h-3.5 w-3.5 text-brand" aria-hidden="true" />
-            Estoy en:{" "}
-            {activeLugar ? activeLugar.nombre : "Elige un lugar para iniciar"}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            {lugares.map((lug) => (
-              <button
-                key={lug.id}
-                type="button"
-                onClick={() => startCompraEnLugar(activeCycle.id, lug.id)}
-                className={`tap-press min-h-10 rounded-xl px-3.5 text-xs font-bold ${
-                  activeLugarId === lug.id
-                    ? "bg-brand text-white"
-                    : "border border-border-subtle bg-canvas text-ink"
-                }`}
-              >
-                {lug.nombre}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border-subtle pt-3">
-          <button
-            type="button"
-            onClick={() => setOnlyPending((v) => !v)}
-            className={`tap-press min-h-10 rounded-xl px-3 text-xs font-bold ${
-              onlyPending
-                ? "bg-falta text-white"
-                : "border border-border-subtle bg-canvas text-ink"
-            }`}
-          >
-            {onlyPending
-              ? "Mostrando: Lo que falta"
-              : "Ver lo que falta por comprar"}
-          </button>
-
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <button
               type="button"
               onClick={() => {
@@ -208,25 +155,27 @@ export function CompraEnRutaPage() {
                 setCopiedMsg(true);
                 setTimeout(() => setCopiedMsg(false), 2000);
               }}
-              className="tap-press inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border-subtle px-3 text-xs font-semibold text-ink"
+              aria-label="Copiar para WhatsApp"
+              title={copiedMsg ? "Copiado" : "WhatsApp"}
+              className="tap-press flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted hover:text-main"
             >
-              <Share2 className="h-3.5 w-3.5" aria-hidden="true" />
-              {copiedMsg ? "Copiado" : "WhatsApp"}
+              <Share2 className="h-4 w-4" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() =>
                 exportCycleToPdf(activeCycle, cycleItems, productos, lugares)
               }
-              className="tap-press inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-border-subtle px-3 text-xs font-semibold text-ink"
+              aria-label="Exportar PDF"
+              title="PDF"
+              className="tap-press flex h-9 w-9 items-center justify-center rounded-full border border-border bg-card text-muted hover:text-main"
             >
-              <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
-              PDF
+              <FileDown className="h-4 w-4" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => setShowAddModal(true)}
-              className="tap-press inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-brand px-3 text-xs font-bold text-white hover:bg-brand-hover"
+              className="tap-press hidden h-9 items-center gap-1 rounded-full bg-primary px-3 font-display text-xs font-semibold text-primary-fg md:inline-flex"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
               Agregar
@@ -234,15 +183,46 @@ export function CompraEnRutaPage() {
             <button
               type="button"
               onClick={() => setShowCloseModal(true)}
-              className="tap-press min-h-10 rounded-xl bg-ink px-3.5 text-xs font-bold text-white"
+              className="tap-press h-9 rounded-full bg-secondary px-3.5 font-display text-xs font-semibold text-secondary-fg"
             >
-              Finalizar compra
+              Finalizar
             </button>
           </div>
         </div>
+
+        {/* Pills de lugar y filtro */}
+        <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+          <button
+            type="button"
+            onClick={() => setOnlyPending((v) => !v)}
+            className={`tap-press h-9 shrink-0 rounded-full px-3 font-display text-xs font-semibold ${
+              onlyPending
+                ? "bg-secondary text-secondary-fg"
+                : "border border-border bg-card text-muted"
+            }`}
+          >
+            {onlyPending ? `Faltan (${summary.pendientes})` : "Solo faltantes"}
+          </button>
+          <span className="h-4 w-px shrink-0 bg-border" aria-hidden="true" />
+          <MapPin className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+          {lugares.map((lug) => (
+            <button
+              key={lug.id}
+              type="button"
+              onClick={() => startCompraEnLugar(activeCycle.id, lug.id)}
+              className={`tap-press h-9 shrink-0 rounded-full px-3 font-display text-xs font-semibold ${
+                activeLugarId === lug.id
+                  ? "bg-primary text-primary-fg"
+                  : "border border-border bg-card text-main hover:bg-surface-alt"
+              }`}
+            >
+              {lug.nombre}
+            </button>
+          ))}
+        </div>
       </div>
 
-      {/* Lista agrupada por categoría */}
+      {/* Lista 1-toque agrupada por categoría */}
       <div className="space-y-4">
         {categorias.map((cat) => {
           const catItems = visibleItems.filter((it) => {
@@ -252,86 +232,74 @@ export function CompraEnRutaPage() {
           if (catItems.length === 0) return null;
 
           return (
-            <section key={cat.id} className="space-y-2">
-              <h2 className="flex items-center gap-2 font-display text-sm font-bold text-ink-muted">
+            <section key={cat.id} className="space-y-1.5">
+              <h2 className="flex items-center gap-1.5 px-1 font-display text-xs font-bold uppercase tracking-wider text-muted">
                 <span>{cat.icono}</span>
                 <span>{cat.nombre}</span>
               </h2>
 
-              <div className="space-y-2">
+              <div className="divide-y divide-border overflow-hidden rounded-2xl border border-border bg-card">
                 {catItems.map((it) => {
                   const prod = productos.find((p) => p.id === it.producto_id);
                   if (!prod) return null;
                   const lastPrice = getLastPriceForProduct(prod.id);
+                  const isBought = it.estado === "comprado";
+                  const isNotFound = it.estado === "no_encontrado";
+                  const isPending = it.estado === "pendiente";
 
                   return (
                     <div
                       key={it.id}
-                      className={`rounded-2xl border p-3.5 ${
-                        it.es_nuevo_en_ruta
-                          ? "border-falta bg-falta-soft"
-                          : "border-border-subtle bg-surface"
+                      className={`flex items-center gap-2.5 px-3 py-2.5 transition-colors ${
+                        isBought ? "bg-success/8" : ""
                       }`}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-start gap-2.5">
-                          <span
-                            className="text-2xl leading-none"
-                            aria-hidden="true"
-                          >
+                      <button
+                        type="button"
+                        onClick={() => void handleMark(it.id, "comprado")}
+                        aria-label={`Marcar ${prod.nombre} como comprado`}
+                        className={`tap-press flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition-colors ${
+                          isBought
+                            ? "border-success bg-success text-white"
+                            : "border-border bg-canvas text-transparent hover:border-primary"
+                        }`}
+                      >
+                        <Check className="h-4 w-4" aria-hidden="true" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => void handleMark(it.id, "comprado")}
+                        className="min-w-0 flex-1 text-left"
+                      >
+                        <p
+                          className={`truncate font-display text-sm font-bold ${
+                            isBought
+                              ? "text-muted line-through"
+                              : "text-main"
+                          }`}
+                        >
+                          <span className="mr-1.5" aria-hidden="true">
                             {prod.icono}
                           </span>
-                          <div>
-                            <p className="font-display text-base font-bold text-ink">
-                              {prod.nombre}
-                              {it.es_nuevo_en_ruta && (
-                                <span className="ml-2 rounded-full bg-falta px-2 py-0.5 text-[10px] font-bold text-white">
-                                  Nuevo
-                                </span>
-                              )}
-                              {it.agregado_por_comprador && (
-                                <span className="ml-2 rounded-full bg-brand-soft px-2 py-0.5 text-[10px] font-bold text-brand">
-                                  Agregado por comprador
-                                </span>
-                              )}
-                            </p>
-                            <p className="text-xs text-ink-muted">
-                              {[it.cantidad_solicitada, it.nota]
-                                .filter(Boolean)
-                                .join(" · ") || prod.unidad_defecto}
-                            </p>
-                            {lastPrice && (
-                              <p className="mt-0.5 text-[11px] font-medium text-brand tabular-nums-pen">
-                                Último precio:{" "}
-                                {formatPen(lastPrice.precioCentimos)} en{" "}
-                                {lastPrice.lugarNombre}
-                              </p>
-                            )}
-                          </div>
-                        </div>
+                          {prod.nombre}
+                        </p>
+                        <p className="truncate text-[11px] text-muted tabular-nums">
+                          {[it.cantidad_solicitada, it.nota]
+                            .filter(Boolean)
+                            .join(" · ") || prod.unidad_defecto}
+                          {lastPrice
+                            ? ` · Últ: ${formatPen(lastPrice.precioCentimos)}`
+                            : ""}
+                        </p>
+                      </button>
 
-                        <span className="rounded-lg bg-surface-subtle px-2 py-1 text-[11px] font-bold text-ink-muted">
-                          {it.estado.replaceAll("_", " ")}
-                        </span>
-                      </div>
-
-                      <div className="mt-3 grid grid-cols-2 gap-2">
-                        <input
-                          type="text"
-                          placeholder="Cantidad real (opc.)"
-                          value={qtyDrafts[it.id] ?? it.cantidad_comprada ?? ""}
-                          onChange={(e) =>
-                            setQtyDrafts((prev) => ({
-                              ...prev,
-                              [it.id]: e.target.value,
-                            }))
-                          }
-                          className="min-h-10 rounded-xl border border-border-subtle bg-canvas px-3 text-xs"
-                        />
+                      <div className="flex shrink-0 items-center gap-1">
                         <input
                           type="number"
                           step="0.10"
-                          placeholder="Precio S/ (opc.)"
+                          aria-label={`Precio de ${prod.nombre}`}
+                          placeholder="S/"
                           value={
                             priceDrafts[it.id] ??
                             (it.precio_centimos !== undefined
@@ -344,51 +312,35 @@ export function CompraEnRutaPage() {
                               [it.id]: e.target.value,
                             }))
                           }
-                          className="min-h-10 rounded-xl border border-border-subtle bg-canvas px-3 text-xs tabular-nums-pen"
+                          className="h-9 w-16 rounded-full border border-border bg-canvas px-2 text-center text-base tabular-nums focus:border-primary focus:outline-none"
                         />
-                      </div>
-
-                      <div className="mt-2.5 grid grid-cols-3 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => void handleMark(it.id, "comprado")}
-                          className={`tap-press flex min-h-11 items-center justify-center gap-1 rounded-xl text-xs font-bold ${
-                            it.estado === "comprado"
-                              ? "bg-comprado text-white"
-                              : "border border-comprado/30 bg-comprado-soft text-comprado"
-                          }`}
-                        >
-                          <CheckCircle2
-                            className="h-4 w-4"
-                            aria-hidden="true"
-                          />
-                          Comprado
-                        </button>
                         <button
                           type="button"
                           onClick={() =>
                             void handleMark(it.id, "no_encontrado")
                           }
-                          className={`tap-press flex min-h-11 items-center justify-center gap-1 rounded-xl text-xs font-bold ${
-                            it.estado === "no_encontrado"
-                              ? "bg-no-encontrado text-white"
-                              : "border border-no-encontrado/30 bg-no-encontrado-soft text-no-encontrado"
+                          aria-label="No había"
+                          title="No había"
+                          className={`tap-press flex h-8 w-8 items-center justify-center rounded-full ${
+                            isNotFound
+                              ? "bg-danger text-white"
+                              : "bg-surface-alt text-muted hover:text-danger"
                           }`}
                         >
                           <XCircle className="h-4 w-4" aria-hidden="true" />
-                          No había
                         </button>
                         <button
                           type="button"
                           onClick={() => void handleMark(it.id, "pendiente")}
-                          className={`tap-press flex min-h-11 items-center justify-center gap-1 rounded-xl text-xs font-bold ${
-                            it.estado === "pendiente"
-                              ? "bg-pendiente text-white"
-                              : "border border-pendiente/30 bg-pendiente-soft text-pendiente"
+                          aria-label="Pendiente"
+                          title="Pendiente"
+                          className={`tap-press flex h-8 w-8 items-center justify-center rounded-full ${
+                            isPending
+                              ? "bg-warning text-[#1F2933]"
+                              : "bg-surface-alt text-muted hover:text-main"
                           }`}
                         >
                           <Clock className="h-4 w-4" aria-hidden="true" />
-                          Pendiente
                         </button>
                       </div>
                     </div>
@@ -402,40 +354,36 @@ export function CompraEnRutaPage() {
 
       {/* Modal finalizar compra */}
       {showCloseModal && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
-          <div className="w-full max-w-md space-y-4 rounded-2xl bg-surface p-5 shadow-xl">
-            <h3 className="font-display text-lg font-extrabold">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4 sm:items-center">
+          <div className="card-ui w-full max-w-md space-y-4 p-5">
+            <h3 className="font-display text-lg font-extrabold text-main">
               Resumen de compra
             </h3>
             <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="rounded-xl bg-comprado-soft p-2.5">
-                <p className="font-display text-lg font-extrabold text-comprado">
+              <div className="alert-success-ui rounded-xl p-2.5">
+                <p className="font-display text-lg font-extrabold text-success tabular-nums">
                   {summary.comprados}
                 </p>
-                <p className="text-[11px] font-semibold text-comprado">
-                  Comprados
-                </p>
+                <p className="text-[11px] font-semibold text-main">Comprados</p>
               </div>
-              <div className="rounded-xl bg-no-encontrado-soft p-2.5">
-                <p className="font-display text-lg font-extrabold text-no-encontrado">
+              <div className="alert-danger-ui rounded-xl p-2.5">
+                <p className="font-display text-lg font-extrabold text-danger tabular-nums">
                   {summary.noEncontrados}
                 </p>
-                <p className="text-[11px] font-semibold text-no-encontrado">
-                  No había
-                </p>
+                <p className="text-[11px] font-semibold text-main">No había</p>
               </div>
-              <div className="rounded-xl bg-pendiente-soft p-2.5">
-                <p className="font-display text-lg font-extrabold text-pendiente">
+              <div className="alert-warning-ui rounded-xl p-2.5">
+                <p className="font-display text-lg font-extrabold text-main tabular-nums">
                   {summary.pendientes}
                 </p>
-                <p className="text-[11px] font-semibold text-pendiente">
+                <p className="text-[11px] font-semibold text-main">
                   Pendientes
                 </p>
               </div>
             </div>
 
             {summary.totalCentimos > 0 && (
-              <p className="text-center font-display text-base font-bold tabular-nums-pen">
+              <p className="text-center font-display text-base font-bold text-main tabular-nums">
                 Total registrado: {formatPen(summary.totalCentimos)}
               </p>
             )}
@@ -444,7 +392,7 @@ export function CompraEnRutaPage() {
               <div>
                 <label
                   htmlFor="transfer-mode"
-                  className="mb-1 block text-xs font-semibold text-ink-muted"
+                  className="mb-1 block text-xs font-semibold text-muted"
                 >
                   ¿Qué hacer con lo no resuelto?
                 </label>
@@ -456,7 +404,7 @@ export function CompraEnRutaPage() {
                       e.target.value as "none" | "new" | "existing",
                     )
                   }
-                  className="min-h-11 w-full rounded-xl border border-border-subtle bg-canvas px-3 text-sm"
+                  className="input-ui w-full px-3 text-base"
                 >
                   <option value="new">
                     Trasladar a un ciclo nuevo automáticamente
@@ -470,7 +418,7 @@ export function CompraEnRutaPage() {
               <button
                 type="button"
                 onClick={() => setShowCloseModal(false)}
-                className="min-h-12 flex-1 rounded-xl border border-border-subtle font-semibold"
+                className="min-h-12 flex-1 rounded-xl border border-border font-semibold text-main hover:bg-surface-alt"
               >
                 Cancelar
               </button>
@@ -480,7 +428,7 @@ export function CompraEnRutaPage() {
                   closeCiclo(activeCycle.id, transferMode);
                   setShowCloseModal(false);
                 }}
-                className="tap-press min-h-12 flex-1 rounded-xl bg-brand font-bold text-white"
+                className="tap-press btn-primary-ui min-h-12 flex-1"
               >
                 Cerrar ciclo
               </button>

@@ -1,5 +1,11 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { HashRouter, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import {
+  HashRouter,
+  Navigate,
+  Route,
+  Routes,
+  useLocation,
+} from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
 import { HogarProvider, useHogar } from "@/context/HogarContext";
 import { LoginPage } from "@/features/auth/LoginPage";
@@ -83,11 +89,11 @@ function AppRoutes() {
           <Route
             path="*"
             element={
-              <div className="rounded-2xl border border-border-subtle bg-surface p-8 text-center">
-                <p className="font-display text-lg font-bold text-ink">
+              <div className="card-ui p-8 text-center">
+                <p className="font-display text-lg font-bold text-main">
                   Módulo de Compras desactivado
                 </p>
-                <p className="mt-1 text-sm text-ink-muted">
+                <p className="mt-1 text-sm text-muted">
                   Este módulo no está habilitado para tu hogar actualmente.
                 </p>
               </div>

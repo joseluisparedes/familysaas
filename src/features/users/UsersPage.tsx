@@ -1,5 +1,6 @@
 import { UserPlus } from "lucide-react";
 import { type FormEvent, useState } from "react";
+import { MemberBadge } from "@/components/MemberBadge";
 import { useHogar } from "@/context/HogarContext";
 import type { RolHogar } from "@/types/hogar";
 
@@ -25,23 +26,17 @@ export function UsersPage() {
 
   return (
     <div className="space-y-6">
-      <form
-        onSubmit={handleCreate}
-        className="rounded-2xl border border-border-subtle bg-surface p-4 shadow-xs"
-      >
-        <h1 className="font-display text-lg font-extrabold text-ink">
-          Accesos y miembros
+      <form onSubmit={handleCreate} className="card-ui">
+        <h1 className="font-display text-lg font-extrabold text-main">
+          Accesos
         </h1>
-        <p className="mt-0.5 text-xs text-ink-muted">
-          Cada usuario se identifica de forma única con su correo electrónico.
-        </p>
         <div className="mt-3 grid gap-2.5 sm:grid-cols-4">
           <input
             type="text"
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
             placeholder="Nombre completo"
-            className="min-h-11 rounded-xl border border-border-subtle bg-canvas px-3 text-sm"
+            className="input-ui px-3 text-base"
             required
           />
           <input
@@ -49,13 +44,13 @@ export function UsersPage() {
             value={usuario}
             onChange={(e) => setUsuario(e.target.value)}
             placeholder="correo@ejemplo.com"
-            className="min-h-11 rounded-xl border border-border-subtle bg-canvas px-3 text-sm"
+            className="input-ui px-3 text-base"
             required
           />
           <select
             value={rol}
             onChange={(e) => setRol(e.target.value as RolHogar)}
-            className="min-h-11 rounded-xl border border-border-subtle bg-canvas px-3 text-sm"
+            className="input-ui px-3 text-base"
           >
             <option value="solicitante">Solicitante (ayudante)</option>
             <option value="comprador">Comprador</option>
@@ -63,14 +58,14 @@ export function UsersPage() {
           </select>
           <button
             type="submit"
-            className="tap-press flex min-h-11 items-center justify-center gap-1.5 rounded-xl bg-brand px-4 text-sm font-bold text-white"
+            className="tap-press btn-primary-ui flex items-center justify-center gap-1.5 px-4 text-sm"
           >
             <UserPlus className="h-4 w-4" aria-hidden="true" />
             Crear usuario
           </button>
         </div>
         {feedback && (
-          <p className="mt-2.5 rounded-xl bg-no-encontrado-soft px-3 py-2 text-xs font-semibold text-no-encontrado">
+          <p className="alert-danger-ui mt-2.5 rounded-xl px-3 py-2 text-xs font-semibold">
             {feedback}
           </p>
         )}
@@ -80,16 +75,16 @@ export function UsersPage() {
         {usuarios.map((u) => (
           <div
             key={u.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border-subtle bg-surface p-4"
+            className="card-ui flex flex-wrap items-center justify-between gap-3"
           >
-            <div>
-              <p className="font-display text-sm font-bold text-ink">
-                {u.nombre}{" "}
-                <span className="font-mono text-xs text-ink-muted">
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <MemberBadge name={u.nombre} identifier={u.id} />
+                <span className="font-mono text-xs text-muted">
                   {u.usuario}
                 </span>
-              </p>
-              <p className="text-xs text-ink-muted">
+              </div>
+              <p className="text-xs text-muted">
                 Estado: {u.activo ? "Activo" : "Desactivado"}
               </p>
             </div>
@@ -104,7 +99,7 @@ export function UsersPage() {
                   );
                   if (!res.ok) setFeedback(res.error ?? null);
                 }}
-                className="min-h-10 rounded-xl border border-border-subtle bg-canvas px-3 text-xs font-semibold"
+                className="input-ui px-3 text-base font-semibold"
               >
                 <option value="solicitante">Solicitante</option>
                 <option value="comprador">Comprador</option>
@@ -116,7 +111,7 @@ export function UsersPage() {
                   const res = toggleUsuarioActivo(u.id);
                   if (!res.ok) setFeedback(res.error ?? null);
                 }}
-                className="tap-press min-h-10 rounded-xl border border-border-subtle px-3 text-xs font-semibold"
+                className="tap-press min-h-11 rounded-xl border border-border px-3 text-xs font-semibold text-main hover:bg-surface-alt"
               >
                 {u.activo ? "Desactivar" : "Reactivar"}
               </button>

@@ -127,10 +127,10 @@ interface HogarContextValue {
     },
   ) => { ok: boolean; error?: string };
   removeProducto: (id: string) => void;
-  addCategoria: (input: {
-    nombre: string;
-    icono: string;
-  }) => { ok: boolean; error?: string };
+  addCategoria: (input: { nombre: string; icono: string }) => {
+    ok: boolean;
+    error?: string;
+  };
   updateCategoria: (
     id: string,
     input: { nombre: string; icono: string },
@@ -139,9 +139,18 @@ interface HogarContextValue {
   reorderCategoria: (id: string, dir: -1 | 1) => void;
   addLugar: (nombre: string) => void;
   updateLugar: (id: string, nombre: string) => void;
-  updateLugarModoRuta: (lugarId: string, modo: "categorias" | "productos") => void;
-  updateLugarOrdenCategorias: (lugarId: string, ordenCategorias: string[]) => void;
-  updateLugarOrdenProductos: (lugarId: string, ordenProductos: string[]) => void;
+  updateLugarModoRuta: (
+    lugarId: string,
+    modo: "categorias" | "productos",
+  ) => void;
+  updateLugarOrdenCategorias: (
+    lugarId: string,
+    ordenCategorias: string[],
+  ) => void;
+  updateLugarOrdenProductos: (
+    lugarId: string,
+    ordenProductos: string[],
+  ) => void;
   removeLugar: (id: string) => void;
   addTipoLista: (nombre: string) => void;
   updateTipoLista: (oldName: string, newName: string) => void;
@@ -708,7 +717,11 @@ export function HogarProvider({ children }: { children: ReactNode }) {
 
   const [usuarios, setUsuarios] = useState<UsuarioHogar[]>(() => {
     const saved = initialPersisted.current.usuarios;
-    if (saved && saved.length > 0 && saved.every((u) => u.usuario.includes("@"))) {
+    if (
+      saved &&
+      saved.length > 0 &&
+      saved.every((u) => u.usuario.includes("@"))
+    ) {
       return saved;
     }
     return INITIAL_USUARIOS;
@@ -973,7 +986,12 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       const bundle = await rpcFetchHouseholdBundle(session.usuario.hogar_id);
       if (bundle) applyHouseholdBundle(bundle);
     }
-  }, [session.mode, session.usuario?.hogar_id, applyHouseholdBundle, applyPlatformBundle]);
+  }, [
+    session.mode,
+    session.usuario?.hogar_id,
+    applyHouseholdBundle,
+    applyPlatformBundle,
+  ]);
 
   const syncRpc = useCallback(
     (
@@ -1031,7 +1049,8 @@ export function HogarProvider({ children }: { children: ReactNode }) {
   const loginByUser = async (usuarioInput: string, clave: string) => {
     if (!clave.trim()) return { ok: false, error: "Ingresa tu contraseña." };
     const cleanUser = usuarioInput.trim().toLowerCase();
-    if (!cleanUser) return { ok: false, error: "Ingresa tu correo electrónico." };
+    if (!cleanUser)
+      return { ok: false, error: "Ingresa tu correo electrónico." };
 
     if (isSupabaseConfigured) {
       const remoteRes = await rpcAppLogin(cleanUser, clave);
@@ -1053,11 +1072,17 @@ export function HogarProvider({ children }: { children: ReactNode }) {
         const matches = remoteRes.matches;
         setHogares((prev) => {
           const ids = new Set(matches.map((m) => m.hogar.id));
-          return [...matches.map((m) => m.hogar), ...prev.filter((h) => !ids.has(h.id))];
+          return [
+            ...matches.map((m) => m.hogar),
+            ...prev.filter((h) => !ids.has(h.id)),
+          ];
         });
         setUsuarios((prev) => {
           const ids = new Set(matches.map((m) => m.usuario.id));
-          return [...matches.map((m) => m.usuario), ...prev.filter((u) => !ids.has(u.id))];
+          return [
+            ...matches.map((m) => m.usuario),
+            ...prev.filter((u) => !ids.has(u.id)),
+          ];
         });
 
         if (matches.length === 1) {
@@ -1194,8 +1219,7 @@ export function HogarProvider({ children }: { children: ReactNode }) {
     }
     const exists = usuarios.some(
       (u) =>
-        u.hogar_id === currentHogarId &&
-        u.usuario.toLowerCase() === cleanEmail,
+        u.hogar_id === currentHogarId && u.usuario.toLowerCase() === cleanEmail,
     );
     if (exists)
       return {
@@ -1397,7 +1421,7 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       return existing;
     }
     const nuevo: Producto = {
-      id: `p-${Date.now()}`,
+      id: `p-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       hogar_id: currentHogarId,
       categoria_id: input.categoriaId,
       lugar_id: input.lugarId || undefined,
@@ -1515,7 +1539,12 @@ export function HogarProvider({ children }: { children: ReactNode }) {
     setCategorias((prev) => [...prev, nueva]);
     syncRpc(
       "upsert_categoria",
-      { p_id: null, p_hogar_id: currentHogarId, p_nombre: clean, p_icono: nueva.icono },
+      {
+        p_id: null,
+        p_hogar_id: currentHogarId,
+        p_nombre: clean,
+        p_icono: nueva.icono,
+      },
       "household",
       currentHogarId,
     );
@@ -1541,12 +1570,19 @@ export function HogarProvider({ children }: { children: ReactNode }) {
     }
     setCategorias((prev) =>
       prev.map((c) =>
-        c.id === id ? { ...c, nombre: clean, icono: input.icono || c.icono } : c,
+        c.id === id
+          ? { ...c, nombre: clean, icono: input.icono || c.icono }
+          : c,
       ),
     );
     syncRpc(
       "upsert_categoria",
-      { p_id: id, p_hogar_id: currentHogarId, p_nombre: clean, p_icono: input.icono },
+      {
+        p_id: id,
+        p_hogar_id: currentHogarId,
+        p_nombre: clean,
+        p_icono: input.icono,
+      },
       "household",
       currentHogarId,
     );
@@ -1972,7 +2008,8 @@ export function HogarProvider({ children }: { children: ReactNode }) {
         if (!producto) return null;
         const cat = categorias.find((c) => c.id === producto.categoria_id);
         const lug = lugares.find(
-          (l) => l.id === (ciclo.lugar_id ?? item.lugar_id ?? producto.lugar_id),
+          (l) =>
+            l.id === (ciclo.lugar_id ?? item.lugar_id ?? producto.lugar_id),
         );
         return {
           item,
@@ -2035,7 +2072,8 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       solicitado_por: session.usuario?.id ?? "u-comp",
       nota: input.nota?.trim() || undefined,
       estado,
-      comprado_por: estado === "comprado" ? (session.usuario?.id ?? "u-comp") : undefined,
+      comprado_por:
+        estado === "comprado" ? (session.usuario?.id ?? "u-comp") : undefined,
       fecha_estado: now,
       agregado_por_comprador: true,
     };
@@ -2254,7 +2292,12 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       },
       ...prev,
     ]);
-    syncRpc("delete_hogar_platform", { p_hogar_id: hogarId }, "platform", hogarId);
+    syncRpc(
+      "delete_hogar_platform",
+      { p_hogar_id: hogarId },
+      "platform",
+      hogarId,
+    );
   };
 
   const addUsuarioPlatform = (input: {
@@ -2269,8 +2312,7 @@ export function HogarProvider({ children }: { children: ReactNode }) {
     }
     const exists = usuarios.some(
       (u) =>
-        u.hogar_id === input.hogarId &&
-        u.usuario.toLowerCase() === cleanEmail,
+        u.hogar_id === input.hogarId && u.usuario.toLowerCase() === cleanEmail,
     );
     if (exists) {
       return { ok: false, error: "Ese correo ya existe en esta familia." };
@@ -2385,7 +2427,12 @@ export function HogarProvider({ children }: { children: ReactNode }) {
       },
       ...prev,
     ]);
-    syncRpc("toggle_hogar_compras", { p_hogar_id: hogarId }, "platform", hogarId);
+    syncRpc(
+      "toggle_hogar_compras",
+      { p_hogar_id: hogarId },
+      "platform",
+      hogarId,
+    );
   };
 
   const registerPagoManual = (input: {

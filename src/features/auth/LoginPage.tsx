@@ -1,11 +1,21 @@
-import { ArrowLeft, Building2, ChevronRight, Lock, ShoppingBasket } from "lucide-react";
+import {
+  ArrowLeft,
+  Building2,
+  ChevronRight,
+  Lock,
+  Moon,
+  ShoppingBasket,
+  Sun,
+} from "lucide-react";
 import { type FormEvent, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useHogar } from "@/context/HogarContext";
+import { useTheme } from "@/lib/theme";
 import type { Hogar, UsuarioHogar } from "@/types/hogar";
 
 export function LoginPage() {
   const { loginByUser, selectHouseholdAccount } = useHogar();
+  const { theme, toggleTheme } = useTheme();
   const navigate = useNavigate();
 
   const [usuario, setUsuario] = useState("");
@@ -47,47 +57,62 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-canvas px-4 py-8">
+    <div className="relative flex min-h-screen flex-col justify-center bg-canvas px-4 py-8">
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={
+          theme === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"
+        }
+        className="tap-press absolute top-4 right-4 flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-card text-muted hover:text-main"
+      >
+        {theme === "dark" ? (
+          <Sun className="h-4 w-4" aria-hidden="true" />
+        ) : (
+          <Moon className="h-4 w-4" aria-hidden="true" />
+        )}
+      </button>
+
       <div className="mx-auto w-full max-w-md space-y-6">
         <div className="text-center">
-          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-brand text-white shadow-sm">
+          <div className="mx-auto mb-3 flex h-14 w-14 items-center justify-center rounded-2xl bg-primary text-primary-fg">
             <ShoppingBasket className="h-7 w-7" aria-hidden="true" />
           </div>
-          <h1 className="font-display text-2xl font-extrabold tracking-tight text-ink">
-            Hogar SaaS
+          <h1 className="font-display text-2xl font-extrabold tracking-tight text-main">
+            Hogar
           </h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            {choices.length > 0
-              ? "Elige a qué espacio o familia deseas ingresar"
-              : "Ingresa con tu correo electrónico y contraseña"}
-          </p>
+          {choices.length > 0 && (
+            <p className="mt-1 text-sm text-muted">
+              Elige a qué espacio deseas ingresar
+            </p>
+          )}
         </div>
 
         {choices.length > 0 ? (
-          <div className="space-y-3 rounded-2xl border border-border-subtle bg-surface p-5 shadow-xs">
+          <div className="card-ui space-y-3 p-5">
             <div className="space-y-2">
               {choices.map(({ hogar, usuario: u }) => (
                 <button
                   key={u.id}
                   type="button"
                   onClick={() => handlePickHousehold(u.id)}
-                  className="tap-press flex w-full items-center justify-between gap-3 rounded-xl border border-border-subtle bg-canvas p-3.5 text-left hover:border-brand/50 hover:bg-brand-soft/40"
+                  className="tap-press flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border border-border bg-canvas p-3.5 text-left hover:border-primary/50 hover:bg-primary-soft/40"
                 >
                   <div className="flex min-w-0 items-center gap-3">
-                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand text-white">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-fg">
                       <Building2 className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate font-display text-sm font-extrabold text-ink">
+                      <p className="truncate font-display text-sm font-extrabold text-main">
                         {hogar.nombre}
                       </p>
-                      <p className="truncate text-xs text-ink-muted">
+                      <p className="truncate text-xs text-muted">
                         Rol: {u.rol} · {hogar.codigo}
                       </p>
                     </div>
                   </div>
                   <ChevronRight
-                    className="h-4 w-4 shrink-0 text-ink-muted"
+                    className="h-4 w-4 shrink-0 text-muted"
                     aria-hidden="true"
                   />
                 </button>
@@ -97,21 +122,18 @@ export function LoginPage() {
             <button
               type="button"
               onClick={() => setChoices([])}
-              className="tap-press flex min-h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-border-subtle text-xs font-bold text-ink-muted hover:text-ink"
+              className="tap-press flex min-h-11 w-full items-center justify-center gap-1.5 rounded-xl border border-border text-xs font-bold text-muted hover:text-main"
             >
               <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
               Volver e ingresar con otro usuario
             </button>
           </div>
         ) : (
-          <form
-            onSubmit={handleSubmit}
-            className="space-y-4 rounded-2xl border border-border-subtle bg-surface p-6 shadow-xs"
-          >
+          <form onSubmit={handleSubmit} className="card-ui space-y-4 p-6">
             <div>
               <label
                 htmlFor="usuario"
-                className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ink-muted"
+                className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted"
               >
                 Correo electrónico
               </label>
@@ -122,7 +144,7 @@ export function LoginPage() {
                 onChange={(e) => setUsuario(e.target.value)}
                 placeholder="ej. joseluis@familiaperez.pe"
                 autoComplete="email"
-                className="min-h-12 w-full rounded-xl border border-border-subtle bg-canvas px-3.5 text-sm text-ink focus:border-brand focus:outline-none"
+                className="input-ui w-full px-3.5 text-base"
                 required
               />
             </div>
@@ -130,7 +152,7 @@ export function LoginPage() {
             <div>
               <label
                 htmlFor="clave"
-                className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-ink-muted"
+                className="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-muted"
               >
                 Contraseña
               </label>
@@ -141,13 +163,13 @@ export function LoginPage() {
                 onChange={(e) => setClave(e.target.value)}
                 placeholder="••••••••"
                 autoComplete="current-password"
-                className="min-h-12 w-full rounded-xl border border-border-subtle bg-canvas px-3.5 text-sm text-ink focus:border-brand focus:outline-none"
+                className="input-ui w-full px-3.5 text-base"
                 required
               />
             </div>
 
             {error && (
-              <p className="rounded-xl bg-no-encontrado-soft px-3 py-2 text-xs font-semibold text-no-encontrado">
+              <p className="alert-danger-ui rounded-xl px-3 py-2.5 text-xs font-semibold">
                 {error}
               </p>
             )}
@@ -155,7 +177,7 @@ export function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="tap-press flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 text-sm font-bold text-white hover:bg-brand-hover disabled:opacity-60"
+              className="tap-press btn-primary-ui flex w-full items-center justify-center gap-2 px-4 text-sm disabled:opacity-60"
             >
               <Lock className="h-4 w-4" aria-hidden="true" />
               {loading ? "Verificando..." : "Iniciar sesión"}

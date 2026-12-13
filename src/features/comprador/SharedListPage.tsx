@@ -1,4 +1,4 @@
-import {
+﻿import {
   AlertCircle,
   Check,
   CheckCircle2,
@@ -194,7 +194,7 @@ export function SharedListPage() {
     if (loadingRemote) {
       return (
         <div className="flex min-h-screen items-center justify-center bg-canvas px-4">
-          <p className="text-sm font-semibold text-ink-muted">
+          <p className="text-sm font-semibold text-muted">
             Cargando lista compartida...
           </p>
         </div>
@@ -202,15 +202,15 @@ export function SharedListPage() {
     }
     return (
       <div className="flex min-h-screen flex-col items-center justify-center bg-canvas px-4 py-8">
-        <div className="w-full max-w-md rounded-2xl border border-border-subtle bg-surface p-8 text-center shadow-xs">
+        <div className="w-full max-w-md rounded-2xl border border-border bg-card p-8 text-center">
           <AlertCircle
-            className="mx-auto h-10 w-10 text-no-encontrado"
+            className="mx-auto h-10 w-10 text-danger"
             aria-hidden="true"
           />
-          <h1 className="mt-3 font-display text-xl font-extrabold text-ink">
+          <h1 className="mt-3 font-display text-xl font-extrabold text-main">
             Lista no encontrada
           </h1>
-          <p className="mt-1.5 text-sm text-ink-muted">
+          <p className="mt-1.5 text-sm text-muted">
             Este enlace no corresponde a ninguna lista activa o fue eliminado.
             Pide al dueño que te envíe el enlace actualizado.
           </p>
@@ -623,34 +623,32 @@ export function SharedListPage() {
   };
 
   return (
-    <div className="min-h-screen bg-canvas pb-10 text-ink">
+    <div className="min-h-screen bg-canvas pb-10 text-main">
       {/* Cabecera ultra-compacta con barra de avance integrada */}
-      <header className="sticky top-0 z-20 border-b border-border-subtle bg-surface/95 backdrop-blur-sm">
+      <header className="sticky top-0 z-20 border-b border-border bg-card/95 backdrop-blur-sm">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-2 px-3 py-2">
           <div className="flex min-w-0 items-center gap-1.5">
             <ShoppingBag
-              className="h-4 w-4 shrink-0 text-brand"
+              className="h-4 w-4 shrink-0 text-primary"
               aria-hidden="true"
             />
-            <h1 className="truncate font-display text-base font-extrabold text-ink">
+            <h1 className="truncate font-display text-base font-extrabold text-main">
               {ciclo.nombre}
             </h1>
           </div>
           <div className="flex shrink-0 items-center gap-2 text-[11px] font-bold">
-            <span className="text-comprado">{summary.comprados}✓</span>
+            <span className="text-success">{summary.comprados}✓</span>
             {summary.noDisponibles > 0 && (
-              <span className="text-no-encontrado">
-                {summary.noDisponibles}✕
-              </span>
+              <span className="text-danger">{summary.noDisponibles}✕</span>
             )}
-            <span className="rounded-lg bg-brand-soft px-2 py-0.5 font-display text-xs font-extrabold text-brand tabular-nums-pen">
+            <span className="rounded-lg bg-primary-soft px-2 py-0.5 font-display text-xs font-extrabold text-primary tabular-nums">
               {summary.comprados}/{summary.total}
             </span>
           </div>
         </div>
-        <div className="h-1 w-full bg-surface-subtle">
+        <div className="h-1 w-full bg-surface-alt">
           <div
-            className="h-full bg-comprado transition-[width] duration-200"
+            className="h-full bg-success transition-[width] duration-200"
             style={{ width: `${progressPct}%` }}
           />
         </div>
@@ -658,15 +656,15 @@ export function SharedListPage() {
 
       <main className="mx-auto max-w-2xl space-y-2.5 px-3 pt-2.5">
         {isClosed && (
-          <div className="flex items-center gap-2 rounded-xl border border-border-subtle bg-surface-subtle p-2.5 text-xs font-semibold text-ink-muted">
+          <div className="flex items-center gap-2 rounded-xl border border-border bg-surface-alt p-2.5 text-xs font-semibold text-muted">
             <Lock className="h-4 w-4 shrink-0" aria-hidden="true" />
             Esta lista ya fue cerrada. Solo puedes ver el resumen final.
           </div>
         )}
 
         {ciclo.notas && (
-          <p className="rounded-xl border border-border-subtle bg-surface px-3 py-1.5 text-xs text-ink-muted">
-            <span className="font-bold text-ink">Nota:</span> {ciclo.notas}
+          <p className="rounded-xl border border-border bg-card px-3 py-1.5 text-xs text-muted">
+            <span className="font-bold text-main">Nota:</span> {ciclo.notas}
           </p>
         )}
 
@@ -676,10 +674,10 @@ export function SharedListPage() {
             <button
               type="button"
               onClick={() => setOnlyPending((prev) => !prev)}
-              className={`tap-press min-h-8 rounded-lg px-2.5 text-xs font-bold ${
+              className={`tap-press min-h-11 rounded-lg px-2.5 text-xs font-bold ${
                 onlyPending
-                  ? "bg-brand text-white"
-                  : "border border-border-subtle bg-surface text-ink-muted"
+                  ? "bg-primary text-primary-fg"
+                  : "border border-border bg-card text-muted"
               }`}
             >
               {onlyPending
@@ -692,7 +690,7 @@ export function SharedListPage() {
                 aria-label="Filtrar por lugar de compra"
                 value={lugarFilter}
                 onChange={(e) => setLugarFilter(e.target.value)}
-                className="min-h-8 max-w-[140px] truncate rounded-lg border border-border-subtle bg-surface px-2 text-xs font-bold text-ink"
+                className="min-h-11 max-w-[140px] truncate rounded-lg border border-border bg-card px-2 text-base font-bold text-main"
               >
                 <option value="all">Todos</option>
                 {availableLugares.map((lug) => (
@@ -707,7 +705,7 @@ export function SharedListPage() {
               <button
                 type="button"
                 onClick={() => setShowAddModal(true)}
-                className="tap-press inline-flex min-h-8 items-center gap-1 rounded-lg bg-brand px-2.5 text-xs font-bold text-white hover:bg-brand-hover"
+                className="tap-press inline-flex min-h-11 items-center gap-1 rounded-lg bg-primary px-2.5 text-xs font-bold text-primary-fg hover:bg-primary-hover"
               >
                 <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                 Agregar
@@ -718,7 +716,7 @@ export function SharedListPage() {
               <button
                 type="button"
                 onClick={() => setShowCloseModal(true)}
-                className="tap-press inline-flex min-h-8 items-center gap-1 rounded-lg bg-ink px-2.5 text-xs font-bold text-white hover:opacity-90"
+                className="tap-press inline-flex min-h-11 items-center gap-1 rounded-lg bg-secondary px-2.5 text-xs font-bold text-secondary-fg hover:opacity-90"
               >
                 <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                 Cerrar lista
@@ -729,7 +727,7 @@ export function SharedListPage() {
           <div
             role="group"
             aria-label="Modo de visualización"
-            className="inline-flex shrink-0 rounded-lg border border-border-subtle bg-surface p-0.5"
+            className="inline-flex shrink-0 rounded-lg border border-border bg-card p-0.5"
           >
             <button
               type="button"
@@ -739,8 +737,8 @@ export function SharedListPage() {
               title="Vista lista"
               className={`tap-press flex h-7 w-8 items-center justify-center rounded-md ${
                 viewMode === "list"
-                  ? "bg-brand-soft text-brand"
-                  : "text-ink-muted"
+                  ? "bg-primary-soft text-primary"
+                  : "text-muted"
               }`}
             >
               <List className="h-4 w-4" aria-hidden="true" />
@@ -753,8 +751,8 @@ export function SharedListPage() {
               title="Vista tarjetas"
               className={`tap-press flex h-7 w-8 items-center justify-center rounded-md ${
                 viewMode === "cards"
-                  ? "bg-brand-soft text-brand"
-                  : "text-ink-muted"
+                  ? "bg-primary-soft text-primary"
+                  : "text-muted"
               }`}
             >
               <LayoutGrid className="h-4 w-4" aria-hidden="true" />
@@ -766,7 +764,7 @@ export function SharedListPage() {
         {items.length > 0 && (
           <div className="relative">
             <Search
-              className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted/70"
+              className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-muted/70"
               aria-hidden="true"
             />
             <input
@@ -775,14 +773,14 @@ export function SharedListPage() {
               onChange={(e) => setListSearch(e.target.value)}
               placeholder="Buscar en la lista (ej. agua, limon, bebidas...)"
               aria-label="Buscar producto en la lista"
-              className="h-9 w-full rounded-xl border border-border-subtle/80 bg-surface/80 pr-8 pl-8 text-xs text-ink placeholder:text-ink-muted/70 focus:border-brand focus:bg-surface focus:outline-none"
+              className="h-9 w-full rounded-xl border border-border/80 bg-card/80 pr-8 pl-8 text-base text-main placeholder:text-muted/70 focus:border-primary focus:bg-card focus:outline-none"
             />
             {listSearch && (
               <button
                 type="button"
                 onClick={() => setListSearch("")}
                 aria-label="Limpiar búsqueda"
-                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-0.5 text-ink-muted hover:text-ink"
+                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-0.5 text-muted hover:text-main"
               >
                 <X className="h-3.5 w-3.5" />
               </button>
@@ -792,19 +790,19 @@ export function SharedListPage() {
 
         {/* Lista de productos para marcar con 1 toque */}
         {visibleItems.length === 0 ? (
-          <div className="rounded-2xl border border-border-subtle bg-surface p-8 text-center">
+          <div className="rounded-2xl border border-border bg-card p-8 text-center">
             <CheckCircle2
-              className="mx-auto h-10 w-10 text-comprado"
+              className="mx-auto h-10 w-10 text-success"
               aria-hidden="true"
             />
-            <p className="mt-2 font-display text-base font-bold text-ink">
+            <p className="mt-2 font-display text-base font-bold text-main">
               {items.length === 0
                 ? "Aún no hay productos en esta lista"
                 : listSearch.trim()
                   ? `Sin resultados para "${listSearch.trim()}"`
                   : "¡No queda nada pendiente!"}
             </p>
-            <p className="mt-1 text-xs text-ink-muted">
+            <p className="mt-1 text-xs text-muted">
               {listSearch.trim()
                 ? "Prueba con otro término o limpia el buscador."
                 : "El dueño ya puede ver el estado actualizado en su pantalla."}
@@ -813,7 +811,7 @@ export function SharedListPage() {
               <button
                 type="button"
                 onClick={() => setListSearch("")}
-                className="mt-3 rounded-lg border border-border-subtle bg-canvas px-3 py-1.5 text-xs font-bold text-ink hover:bg-surface-subtle"
+                className="mt-3 rounded-lg border border-border bg-canvas px-3 py-1.5 text-xs font-bold text-main hover:bg-surface-alt"
               >
                 Limpiar búsqueda
               </button>
@@ -831,10 +829,10 @@ export function SharedListPage() {
                     key={item.id}
                     className={`flex flex-col justify-between rounded-2xl p-2.5 transition-colors ${
                       isBought
-                        ? "border-2 border-comprado bg-comprado-soft"
+                        ? "border-2 border-success bg-success/18"
                         : isUnavailable
-                          ? "border-2 border-no-encontrado/50 bg-no-encontrado-soft"
-                          : "border border-border-subtle bg-surface"
+                          ? "border-2 border-danger/50 bg-danger/18"
+                          : "border border-border bg-card"
                     }`}
                   >
                     <div>
@@ -850,12 +848,12 @@ export function SharedListPage() {
                           {producto.icono}
                         </span>
                         {isBought ? (
-                          <span className="inline-flex items-center gap-0.5 rounded-full bg-comprado px-2 py-0.5 text-[10px] font-bold text-white">
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-success px-2 py-0.5 text-[10px] font-bold text-white">
                             <Check className="h-3 w-3" aria-hidden="true" />
                             Listo
                           </span>
                         ) : isUnavailable ? (
-                          <span className="inline-flex items-center gap-0.5 rounded-full bg-no-encontrado px-2 py-0.5 text-[10px] font-bold text-white">
+                          <span className="inline-flex items-center gap-0.5 rounded-full bg-danger px-2 py-0.5 text-[10px] font-bold text-white">
                             <X className="h-3 w-3" aria-hidden="true" />
                             No hay
                           </span>
@@ -865,25 +863,25 @@ export function SharedListPage() {
                       <p
                         className={`mt-2 font-display text-sm font-extrabold leading-snug ${
                           isBought
-                            ? "text-comprado line-through opacity-80"
+                            ? "text-success line-through opacity-80"
                             : isUnavailable
-                              ? "text-no-encontrado line-through opacity-80"
-                              : "text-ink"
+                              ? "text-danger line-through opacity-80"
+                              : "text-main"
                         }`}
                       >
                         {producto.nombre}
                       </p>
-                      <p className="mt-0.5 truncate text-[11px] text-ink-muted">
+                      <p className="mt-0.5 truncate text-[11px] text-muted">
                         {categoriaNombre}
                         {lugarNombre ? ` · 📍 ${lugarNombre}` : ""}
                       </p>
                       {item.agregado_por_comprador && (
-                        <span className="mt-1 inline-block rounded-md bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand">
+                        <span className="mt-1 inline-block rounded-md bg-primary-soft px-1.5 py-0.5 text-[10px] font-bold text-primary">
                           Agregado por comprador
                         </span>
                       )}
                       {item.nota && (
-                        <p className="mt-1 line-clamp-2 rounded-lg bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink">
+                        <p className="mt-1 line-clamp-2 rounded-lg bg-canvas px-2 py-0.5 text-[11px] font-medium text-main">
                           {item.nota}
                         </p>
                       )}
@@ -900,10 +898,10 @@ export function SharedListPage() {
                             : `Marcar ${producto.nombre} como comprado`
                         }
                         title={isBought ? "Deshacer compra" : "Comprado"}
-                        className={`tap-press flex min-h-10 flex-1 items-center justify-center rounded-xl text-sm font-bold disabled:opacity-60 ${
+                        className={`tap-press flex min-h-11 flex-1 items-center justify-center rounded-xl text-sm font-bold disabled:opacity-60 ${
                           isBought
-                            ? "border border-comprado/40 bg-white text-comprado hover:bg-white/80"
-                            : "bg-brand text-white hover:bg-brand-hover"
+                            ? "border border-success/40 bg-white text-success hover:bg-white/80"
+                            : "bg-primary text-primary-fg hover:bg-primary-hover"
                         }`}
                       >
                         <Check className="h-4 w-4" aria-hidden="true" />
@@ -922,10 +920,10 @@ export function SharedListPage() {
                               : `Marcar ${producto.nombre} como no hay`
                           }
                           title={isUnavailable ? "Deshacer" : "No hay"}
-                          className={`tap-press flex min-h-10 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold disabled:opacity-60 ${
+                          className={`tap-press flex min-h-11 w-10 shrink-0 items-center justify-center rounded-xl text-sm font-bold disabled:opacity-60 ${
                             isUnavailable
-                              ? "border border-no-encontrado/50 bg-white text-no-encontrado"
-                              : "border border-border-subtle bg-canvas text-ink-muted hover:border-no-encontrado/40 hover:text-no-encontrado"
+                              ? "border border-danger/50 bg-white text-danger"
+                              : "border border-border bg-canvas text-muted hover:border-danger/40 hover:text-danger"
                           }`}
                         >
                           <X className="h-4 w-4" aria-hidden="true" />
@@ -950,10 +948,10 @@ export function SharedListPage() {
                           title={
                             item.nota ? "Editar observación" : "Observación"
                           }
-                          className={`tap-press flex min-h-10 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors ${
+                          className={`tap-press flex min-h-11 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors ${
                             item.nota
-                              ? "border-brand/40 bg-brand-soft text-brand"
-                              : "border-border-subtle bg-canvas text-ink-muted hover:text-ink"
+                              ? "border-primary/40 bg-primary-soft text-primary"
+                              : "border-border bg-canvas text-muted hover:text-main"
                           }`}
                         >
                           <MessageSquarePlus
@@ -980,10 +978,10 @@ export function SharedListPage() {
                     key={item.id}
                     className={`flex items-center justify-between gap-2.5 rounded-2xl border p-3 transition-colors ${
                       isBought
-                        ? "border-comprado/40 bg-comprado-soft/60"
+                        ? "border-success/40 bg-success/18/60"
                         : isUnavailable
-                          ? "border-no-encontrado/30 bg-no-encontrado-soft/60"
-                          : "border-border-subtle bg-surface"
+                          ? "border-danger/30 bg-danger/18/60"
+                          : "border-border bg-card"
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-2.5">
@@ -997,25 +995,25 @@ export function SharedListPage() {
                         <p
                           className={`truncate font-display text-sm font-extrabold ${
                             isBought
-                              ? "text-comprado line-through"
+                              ? "text-success line-through"
                               : isUnavailable
-                                ? "text-no-encontrado line-through"
-                                : "text-ink"
+                                ? "text-danger line-through"
+                                : "text-main"
                           }`}
                         >
                           {producto.nombre}
                         </p>
-                        <p className="truncate text-[11px] text-ink-muted">
+                        <p className="truncate text-[11px] text-muted">
                           {categoriaNombre}
                           {lugarNombre ? ` · 📍 ${lugarNombre}` : ""}
                         </p>
                         {item.agregado_por_comprador && (
-                          <span className="mt-0.5 inline-block rounded-md bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand">
+                          <span className="mt-0.5 inline-block rounded-md bg-primary-soft px-1.5 py-0.5 text-[10px] font-bold text-primary">
                             Agregado por comprador
                           </span>
                         )}
                         {item.nota && (
-                          <p className="mt-1 inline-block rounded-lg bg-canvas px-2 py-0.5 text-[11px] font-medium text-ink">
+                          <p className="mt-1 inline-block rounded-lg bg-canvas px-2 py-0.5 text-[11px] font-medium text-main">
                             {item.nota}
                           </p>
                         )}
@@ -1036,8 +1034,8 @@ export function SharedListPage() {
                         title={isBought ? "Deshacer compra" : "Comprado"}
                         className={`tap-press flex h-10 w-11 items-center justify-center rounded-xl text-sm font-bold disabled:opacity-60 ${
                           isBought
-                            ? "bg-comprado text-white"
-                            : "bg-brand text-white hover:bg-brand-hover"
+                            ? "bg-success text-white"
+                            : "bg-primary text-primary-fg hover:bg-primary-hover"
                         }`}
                       >
                         <Check className="h-4 w-4" aria-hidden="true" />
@@ -1058,8 +1056,8 @@ export function SharedListPage() {
                           title={isUnavailable ? "Deshacer" : "No hay"}
                           className={`tap-press flex h-10 w-10 items-center justify-center rounded-xl text-sm font-bold disabled:opacity-60 ${
                             isUnavailable
-                              ? "bg-no-encontrado text-white"
-                              : "border border-border-subtle bg-canvas text-ink-muted hover:border-no-encontrado/40 hover:text-no-encontrado"
+                              ? "bg-danger text-white"
+                              : "border border-border bg-canvas text-muted hover:border-danger/40 hover:text-danger"
                           }`}
                         >
                           <X className="h-4 w-4" aria-hidden="true" />
@@ -1086,8 +1084,8 @@ export function SharedListPage() {
                           }
                           className={`tap-press flex h-10 w-9 items-center justify-center rounded-xl border transition-colors ${
                             item.nota
-                              ? "border-brand/40 bg-brand-soft text-brand"
-                              : "border-border-subtle bg-canvas text-ink-muted hover:text-ink"
+                              ? "border-primary/40 bg-primary-soft text-primary"
+                              : "border-border bg-canvas text-muted hover:text-main"
                           }`}
                         >
                           <MessageSquarePlus
@@ -1104,7 +1102,7 @@ export function SharedListPage() {
           </ul>
         )}
 
-        <footer className="flex items-center justify-center gap-2 pt-2 text-center text-xs text-ink-muted">
+        <footer className="flex items-center justify-center gap-2 pt-2 text-center text-xs text-muted">
           <ClipboardList className="h-3.5 w-3.5" aria-hidden="true" />
           <span>
             Cada toque actualiza el estado de la lista para {hogarNombre}.
@@ -1114,16 +1112,16 @@ export function SharedListPage() {
 
       {editingNoteItem && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
-          <div className="w-full max-w-md rounded-2xl bg-surface p-5 shadow-xl">
+          <div className="w-full max-w-md rounded-2xl bg-card p-5">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="font-display text-base font-bold text-ink">
+              <h3 className="font-display text-base font-bold text-main">
                 Observación · {editingNoteItem.nombre}
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingNoteItem(null)}
                 aria-label="Cerrar"
-                className="rounded-lg p-1.5 text-ink-muted hover:bg-canvas"
+                className="rounded-lg p-1.5 text-muted hover:bg-canvas"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -1132,7 +1130,7 @@ export function SharedListPage() {
               <div>
                 <label
                   htmlFor="buyer-note"
-                  className="mb-1 block text-xs font-semibold text-ink-muted"
+                  className="mb-1 block text-xs font-semibold text-muted"
                 >
                   Observación (opcional)
                 </label>
@@ -1146,13 +1144,13 @@ export function SharedListPage() {
                     )
                   }
                   placeholder="ej. solo quedaba marca X, estaba caro, maduro"
-                  className="min-h-11 w-full rounded-xl border border-border-subtle bg-canvas px-3 text-sm"
+                  className="min-h-11 w-full rounded-xl border border-border bg-canvas px-3 text-base"
                 />
               </div>
               <button
                 type="button"
                 onClick={handleSaveNote}
-                className="tap-press min-h-12 w-full rounded-xl bg-brand font-bold text-white"
+                className="tap-press min-h-12 w-full rounded-xl bg-primary font-bold text-primary-fg"
               >
                 Guardar observación
               </button>
@@ -1172,31 +1170,31 @@ export function SharedListPage() {
 
       {showCloseModal && (
         <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
-          <div className="w-full max-w-md space-y-4 rounded-2xl bg-surface p-5 shadow-xl">
+          <div className="w-full max-w-md space-y-4 rounded-2xl bg-card p-5">
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-base font-extrabold text-ink">
+              <h3 className="font-display text-base font-extrabold text-main">
                 Cerrar lista de compra
               </h3>
               <button
                 type="button"
                 onClick={() => setShowCloseModal(false)}
                 aria-label="Cerrar"
-                className="rounded-lg p-1.5 text-ink-muted hover:bg-canvas"
+                className="rounded-lg p-1.5 text-muted hover:bg-canvas"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <p className="text-sm text-ink-muted">
+            <p className="text-sm text-muted">
               Compraste{" "}
-              <span className="font-bold text-comprado">
+              <span className="font-bold text-success">
                 {summary.comprados}
               </span>{" "}
               {summary.comprados === 1 ? "producto" : "productos"}
               {summary.noDisponibles > 0 && (
                 <>
                   ,{" "}
-                  <span className="font-bold text-no-encontrado">
+                  <span className="font-bold text-danger">
                     {summary.noDisponibles}
                   </span>{" "}
                   sin stock
@@ -1206,7 +1204,7 @@ export function SharedListPage() {
                 <>
                   {" "}
                   y quedan{" "}
-                  <span className="font-bold text-falta">
+                  <span className="font-bold text-secondary">
                     {summary.pendientes}
                   </span>{" "}
                   pendientes
@@ -1219,7 +1217,7 @@ export function SharedListPage() {
               <div>
                 <label
                   htmlFor="buyer-transfer-mode"
-                  className="mb-1 block text-xs font-semibold text-ink-muted"
+                  className="mb-1 block text-xs font-semibold text-muted"
                 >
                   ¿Qué hacer con lo no comprado?
                 </label>
@@ -1229,7 +1227,7 @@ export function SharedListPage() {
                   onChange={(e) =>
                     setTransferMode(e.target.value as "none" | "new")
                   }
-                  className="min-h-11 w-full rounded-xl border border-border-subtle bg-canvas px-3 text-sm"
+                  className="min-h-11 w-full rounded-xl border border-border bg-canvas px-3 text-base"
                 >
                   <option value="none">Dejar solo en el historial</option>
                   <option value="new">
@@ -1243,14 +1241,14 @@ export function SharedListPage() {
               <button
                 type="button"
                 onClick={() => setShowCloseModal(false)}
-                className="min-h-11 flex-1 rounded-xl border border-border-subtle text-sm font-semibold text-ink"
+                className="min-h-11 flex-1 rounded-xl border border-border text-sm font-semibold text-main"
               >
                 Cancelar
               </button>
               <button
                 type="button"
                 onClick={handleCloseSharedList}
-                className="tap-press min-h-11 flex-1 rounded-xl bg-brand text-sm font-bold text-white hover:bg-brand-hover"
+                className="tap-press min-h-11 flex-1 rounded-xl bg-primary text-sm font-bold text-primary-fg hover:bg-primary-hover"
               >
                 Confirmar cierre
               </button>

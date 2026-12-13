@@ -6,14 +6,19 @@ import {
   LayoutGrid,
   LogOut,
   Menu,
+  Moon,
   Package,
+  Plus,
   ShoppingBag,
+  Sun,
   Users,
   X,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { DespensaIaWidget } from "@/components/DespensaIaWidget";
 import { SyncStatusBadge } from "@/components/SyncStatusBadge";
+import { useTheme } from "@/lib/theme";
 import type { RolHogar } from "@/types/hogar";
 
 interface AppShellProps {
@@ -41,6 +46,7 @@ export function AppShell({
 }: AppShellProps) {
   const navigate = useNavigate();
   const location = useLocation();
+  const { theme, toggleTheme } = useTheme();
   const [desktopSidebarOpen, setDesktopSidebarOpen] = useState(true);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -60,13 +66,21 @@ export function AppShell({
                 to: "/ciclos",
                 label: "Listas",
                 icon: CalendarClock,
-                roles: ["propietario", "comprador", "solicitante"] as RolHogar[],
+                roles: [
+                  "propietario",
+                  "comprador",
+                  "solicitante",
+                ] as RolHogar[],
               },
               {
                 to: "/que-falta",
-                label: "Armar pedido",
+                label: "Pedido",
                 icon: ClipboardList,
-                roles: ["propietario", "comprador", "solicitante"] as RolHogar[],
+                roles: [
+                  "propietario",
+                  "comprador",
+                  "solicitante",
+                ] as RolHogar[],
               },
               {
                 to: "/comprar",
@@ -76,7 +90,7 @@ export function AppShell({
               },
               {
                 to: "/balance",
-                label: "Balance BI",
+                label: "Balance",
                 icon: BarChart3,
                 roles: ["propietario", "comprador"] as RolHogar[],
               },
@@ -84,7 +98,11 @@ export function AppShell({
                 to: "/catalogo",
                 label: "Catálogo",
                 icon: Package,
-                roles: ["propietario", "comprador", "solicitante"] as RolHogar[],
+                roles: [
+                  "propietario",
+                  "comprador",
+                  "solicitante",
+                ] as RolHogar[],
               },
             ]
           : []),
@@ -104,7 +122,8 @@ export function AppShell({
         },
       ].filter((item) => item.roles.includes(rol));
 
-  const showSidebar = isInsideMercadoModule || location.pathname === "/usuarios";
+  const showSidebar =
+    isInsideMercadoModule || location.pathname === "/usuarios";
 
   const handleToggleMenu = () => {
     if (window.innerWidth >= 768) {
@@ -114,21 +133,38 @@ export function AppShell({
     }
   };
 
+  const handleQuickAction = () => {
+    if (
+      location.pathname.startsWith("/comprar") ||
+      location.pathname.startsWith("/que-falta")
+    ) {
+      window.dispatchEvent(new CustomEvent("hogar:quick-add"));
+      return;
+    }
+    if (comprasHabilitado) {
+      navigate("/que-falta");
+      return;
+    }
+    navigate("/modulos");
+  };
+
+  const showCenterFab = isInsideMercadoModule && comprasHabilitado;
+  const leftMobileNav = showCenterFab ? navItems.slice(0, 2) : navItems;
+  const rightMobileNav = showCenterFab ? navItems.slice(2, 4) : [];
+
   const renderSidebarContent = (onNavigateClose?: () => void) => (
     <>
-      <div className="border-b border-border-subtle px-5 py-5">
+      <div className="border-b border-border px-4 py-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex min-w-0 items-center gap-2.5">
-            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-brand text-base font-bold text-white">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary font-display text-sm font-bold text-primary-fg">
               H
             </span>
             <div className="min-w-0">
-              <p className="truncate font-display text-base font-bold text-ink">
+              <p className="truncate font-display text-sm font-bold text-main">
                 {hogarNombre}
               </p>
-              <p className="truncate text-xs text-ink-muted">
-                {usuarioNombre} · {rol}
-              </p>
+              <p className="truncate text-xs text-muted">{usuarioNombre}</p>
             </div>
           </div>
           {onNavigateClose && (
@@ -136,7 +172,7 @@ export function AppShell({
               type="button"
               onClick={onNavigateClose}
               aria-label="Cerrar menú"
-              className="flex h-9 w-9 items-center justify-center rounded-xl border border-border-subtle text-ink-muted md:hidden"
+              className="flex h-11 w-11 items-center justify-center rounded-xl border border-border text-muted md:hidden"
             >
               <X className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -149,10 +185,10 @@ export function AppShell({
               onNavigateClose?.();
               navigate("/modulos");
             }}
-            className="tap-press mt-3 flex min-h-9 w-full items-center gap-1.5 rounded-xl border border-border-subtle bg-canvas px-3 text-xs font-bold text-ink hover:bg-surface-subtle"
+            className="tap-press mt-3 flex min-h-11 w-full items-center gap-1.5 rounded-xl border border-border bg-canvas px-3 text-xs font-semibold text-main hover:bg-surface-alt"
           >
             <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            Volver a módulos
+            Módulos
           </button>
         )}
       </div>
@@ -166,10 +202,10 @@ export function AppShell({
               to={item.to}
               onClick={() => onNavigateClose?.()}
               className={({ isActive }) =>
-                `tap-press flex min-h-12 items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-semibold ${
+                `tap-press flex min-h-11 items-center gap-3 rounded-xl px-3.5 py-2 text-sm font-semibold ${
                   isActive
-                    ? "bg-brand text-white"
-                    : "text-ink-muted hover:bg-surface-subtle hover:text-ink"
+                    ? "bg-primary text-primary-fg"
+                    : "text-muted hover:bg-surface-alt hover:text-main"
                 }`
               }
             >
@@ -180,85 +216,65 @@ export function AppShell({
         })}
       </nav>
 
-      <div className="border-t border-border-subtle p-3">
+      <div className="border-t border-border p-3">
         <button
           type="button"
           onClick={() => {
             onNavigateClose?.();
             onLogout();
           }}
-          className="tap-press flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-xs font-semibold text-no-encontrado hover:bg-no-encontrado-soft"
+          className="tap-press flex min-h-11 w-full items-center gap-2.5 rounded-xl px-3 text-xs font-semibold text-danger hover:bg-danger/18"
         >
           <LogOut className="h-4 w-4" aria-hidden="true" />
-          Cerrar sesión
+          Salir
         </button>
       </div>
     </>
   );
 
   return (
-    <div className="min-h-screen bg-canvas text-ink md:flex">
-      {/* Desktop sidebar colapsable */}
+    <div className="min-h-screen bg-canvas text-main md:flex">
       {showSidebar && desktopSidebarOpen && (
-        <aside className="hidden md:flex md:w-64 md:shrink-0 md:flex-col md:border-r md:border-border-subtle md:bg-surface">
+        <aside className="hidden md:flex md:w-60 md:shrink-0 md:flex-col md:border-r md:border-border md:bg-card">
           {renderSidebarContent()}
         </aside>
       )}
 
-      {/* Mobile drawer sándwich */}
       {showSidebar && mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex md:hidden">
           <div
-            className="fixed inset-0 bg-black/40"
+            className="fixed inset-0 bg-black/45"
             onClick={() => setMobileMenuOpen(false)}
             aria-hidden="true"
           />
-          <aside className="relative z-10 flex w-72 max-w-[82vw] flex-col bg-surface shadow-xl">
+          <aside className="relative z-10 flex w-72 max-w-[82vw] flex-col border-r border-border bg-card">
             {renderSidebarContent(() => setMobileMenuOpen(false))}
           </aside>
         </div>
       )}
 
-      {/* Main content area */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-border-subtle bg-surface/95 px-4 py-3 backdrop-blur-sm md:px-6">
+      <div className="flex min-w-0 flex-1 flex-col overflow-x-hidden">
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-border bg-card/95 px-4 py-2.5 backdrop-blur-sm md:px-6">
           <div className="flex min-w-0 items-center gap-2.5">
             {showSidebar && (
               <button
                 type="button"
                 onClick={handleToggleMenu}
                 aria-label="Alternar menú de navegación"
-                className="tap-press flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-border-subtle bg-canvas text-ink hover:bg-surface-subtle"
+                className="tap-press flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-border bg-canvas text-main hover:bg-surface-alt"
               >
                 <Menu className="h-5 w-5" aria-hidden="true" />
               </button>
             )}
             <div className="min-w-0">
-              {showSidebar ? (
-                <>
-                  <p className="truncate font-display text-sm font-bold text-ink md:hidden">
-                    {hogarNombre}
-                  </p>
-                  <p className="hidden text-sm font-semibold text-ink md:block">
-                    {isInsideMercadoModule
-                      ? "Listas de Mercado y Pedidos"
-                      : "Administración de accesos"}
-                  </p>
-                </>
-              ) : (
-                <>
-                  <p className="truncate font-display text-base font-bold text-ink">
-                    {hogarNombre}
-                  </p>
-                  <p className="truncate text-xs text-ink-muted">
-                    {usuarioNombre} · {rol}
-                  </p>
-                </>
-              )}
+              <p className="truncate font-display text-sm font-bold text-main">
+                {hogarNombre}
+              </p>
+              <p className="truncate text-xs text-muted">{usuarioNombre}</p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex shrink-0 items-center gap-1.5">
             <SyncStatusBadge
               online={online}
               pendingCount={pendingSyncCount}
@@ -266,14 +282,32 @@ export function AppShell({
             />
             <button
               type="button"
+              onClick={toggleTheme}
+              aria-label={
+                theme === "dark"
+                  ? "Cambiar a modo claro"
+                  : "Cambiar a modo oscuro"
+              }
+              className="tap-press flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-canvas text-muted hover:text-main"
+            >
+              {theme === "dark" ? (
+                <Sun className="h-4 w-4" aria-hidden="true" />
+              ) : (
+                <Moon className="h-4 w-4" aria-hidden="true" />
+              )}
+            </button>
+            <button
+              type="button"
               onClick={onLogout}
               aria-label="Cerrar sesión"
-              className={`tap-press flex h-10 items-center justify-center gap-1.5 rounded-xl border border-border-subtle bg-surface px-3 text-xs font-semibold text-ink-muted hover:text-no-encontrado ${
+              className={`tap-press flex h-11 w-11 items-center justify-center rounded-xl border border-border bg-card text-muted hover:text-danger sm:w-auto sm:gap-1.5 sm:px-3 ${
                 showSidebar && desktopSidebarOpen ? "md:hidden" : ""
               }`}
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden sm:inline">Salir</span>
+              <span className="hidden text-xs font-semibold sm:inline">
+                Salir
+              </span>
             </button>
           </div>
         </header>
@@ -284,40 +318,61 @@ export function AppShell({
       </div>
 
       {/* Mobile bottom navigation */}
-      {showSidebar && (
-        <nav
-          aria-label="Navegación móvil"
-          className="fixed inset-x-0 bottom-0 z-30 flex items-stretch justify-around border-t border-border-subtle bg-surface px-1 pb-[env(safe-area-inset-bottom)] md:hidden"
-        >
-          {isInsideMercadoModule && (
+      <nav
+        aria-label="Navegación móvil"
+        className="fixed inset-x-0 bottom-0 z-30 flex items-end justify-around border-t border-border bg-surface-alt px-2 pb-[env(safe-area-inset-bottom)] md:hidden"
+      >
+        {leftMobileNav.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                `tap-press flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-semibold ${
+                  isActive ? "text-primary" : "text-muted"
+                }`
+              }
+            >
+              <Icon className="h-5 w-5" aria-hidden="true" />
+              <span className="truncate">{item.label}</span>
+            </NavLink>
+          );
+        })}
+
+        {showCenterFab && (
+          <div className="flex flex-1 flex-col items-center justify-center pb-2">
             <button
               type="button"
-              onClick={() => navigate("/modulos")}
-              className="tap-press flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-semibold text-ink-muted"
+              onClick={handleQuickAction}
+              aria-label="Acción rápida agregar"
+              className="tap-press -mt-5 flex h-12 w-12 items-center justify-center rounded-full bg-secondary text-secondary-fg shadow-md ring-4 ring-canvas"
             >
-              <LayoutGrid className="h-5 w-5" aria-hidden="true" />
-              <span className="truncate">Módulos</span>
+              <Plus className="h-6 w-6" aria-hidden="true" />
             </button>
-          )}
-          {navItems.slice(0, 4).map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={({ isActive }) =>
-                  `tap-press flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-semibold ${
-                    isActive ? "text-brand" : "text-ink-muted"
-                  }`
-                }
-              >
-                <Icon className="h-5 w-5" aria-hidden="true" />
-                <span className="truncate">{item.label}</span>
-              </NavLink>
-            );
-          })}
-        </nav>
-      )}
+          </div>
+        )}
+
+        {rightMobileNav.map((item) => {
+          const Icon = item.icon;
+          return (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              className={({ isActive }) =>
+                `tap-press flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 px-1 text-[11px] font-semibold ${
+                  isActive ? "text-primary" : "text-muted"
+                }`
+              }
+            >
+              <Icon className="h-5 w-5" aria-hidden="true" />
+              <span className="truncate">{item.label}</span>
+            </NavLink>
+          );
+        })}
+      </nav>
+
+      {isInsideMercadoModule && comprasHabilitado && <DespensaIaWidget />}
     </div>
   );
 }

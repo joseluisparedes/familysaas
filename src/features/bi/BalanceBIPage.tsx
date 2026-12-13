@@ -26,6 +26,7 @@ export function BalanceBIPage() {
   >("all");
   const [categoriaFilter, setCategoriaFilter] = useState("all");
   const [lugarFilter, setLugarFilter] = useState("all");
+  const [showFilters, setShowFilters] = useState(false);
 
   const hasActiveFilters =
     Boolean(dateFrom) ||
@@ -134,7 +135,13 @@ export function BalanceBIPage() {
   const byCategory = useMemo(() => {
     const map = new Map<
       string,
-      { nombre: string; icono: string; gasto: number; comprados: number; total: number }
+      {
+        nombre: string;
+        icono: string;
+        gasto: number;
+        comprados: number;
+        total: number;
+      }
     >();
     for (const cat of categorias) {
       map.set(cat.id, {
@@ -244,7 +251,17 @@ export function BalanceBIPage() {
 
   const handleExportCsv = () => {
     const rows = [
-      ["Lista", "Tipo", "Estado", "Fecha", "Pedidos", "Comprados", "No disponibles", "Pendientes", "Gasto PEN"],
+      [
+        "Lista",
+        "Tipo",
+        "Estado",
+        "Fecha",
+        "Pedidos",
+        "Comprados",
+        "No disponibles",
+        "Pendientes",
+        "Gasto PEN",
+      ],
       ...byLista.map((row) => [
         `"${row.ciclo.nombre.replace(/"/g, '""')}"`,
         `"${row.ciclo.tipo}"`,
@@ -270,36 +287,42 @@ export function BalanceBIPage() {
   return (
     <div className="space-y-5">
       {/* Cabecera */}
-      <section className="rounded-2xl border border-border-subtle bg-surface p-4 shadow-xs sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-brand">
-              <BarChart3 className="h-4 w-4" aria-hidden="true" />
-              Inteligencia de Compras (BI)
-            </p>
-            <h1 className="mt-1 font-display text-xl font-extrabold text-ink">
-              Balance de listas y gastos
-            </h1>
-            <p className="mt-0.5 text-sm text-ink-muted">
-              Analiza cuánto gastas, qué se cumple y dónde compras según tus
-              filtros.
-            </p>
+      <section className="card-ui sm:p-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="flex items-center gap-2 font-display text-xl font-extrabold text-main">
+            <BarChart3 className="h-5 w-5 text-primary" aria-hidden="true" />
+            Balance
+          </h1>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setShowFilters((v) => !v)}
+              className={`tap-press flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 text-xs font-bold ${
+                hasActiveFilters
+                  ? "border-primary bg-primary-soft text-primary"
+                  : "border-border bg-canvas text-main hover:bg-surface-alt"
+              }`}
+            >
+              <Filter className="h-4 w-4" aria-hidden="true" />
+              Filtros
+            </button>
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              disabled={byLista.length === 0}
+              className="tap-press flex min-h-11 items-center gap-1.5 rounded-xl border border-border bg-canvas px-3.5 text-xs font-bold text-main hover:bg-surface-alt disabled:opacity-50"
+            >
+              <Download className="h-4 w-4" aria-hidden="true" />
+              CSV
+            </button>
           </div>
-          <button
-            type="button"
-            onClick={handleExportCsv}
-            disabled={byLista.length === 0}
-            className="tap-press flex min-h-10 items-center gap-1.5 rounded-xl border border-border-subtle bg-canvas px-3.5 text-xs font-bold text-ink hover:bg-surface-subtle disabled:opacity-50"
-          >
-            <Download className="h-4 w-4" aria-hidden="true" />
-            Exportar CSV
-          </button>
         </div>
 
         {/* Barra de filtros */}
-        <div className="mt-4 rounded-xl border border-border-subtle bg-canvas p-3">
+        {showFilters && (
+          <div className="mt-4 rounded-xl border border-border bg-canvas p-3">
           <div className="mb-2.5 flex items-center justify-between gap-2">
-            <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-ink-muted">
+            <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wide text-muted">
               <Filter className="h-3.5 w-3.5" aria-hidden="true" />
               Filtros
             </span>
@@ -307,7 +330,7 @@ export function BalanceBIPage() {
               <button
                 type="button"
                 onClick={resetFilters}
-                className="flex items-center gap-1 text-xs font-bold text-brand hover:underline"
+                className="flex min-h-11 items-center gap-1 text-xs font-bold text-primary hover:underline"
               >
                 <RotateCcw className="h-3 w-3" aria-hidden="true" />
                 Limpiar filtros
@@ -319,7 +342,7 @@ export function BalanceBIPage() {
             <div>
               <label
                 htmlFor="bi-from"
-                className="mb-1 block text-[11px] font-semibold text-ink-muted"
+                className="mb-1 block text-[11px] font-semibold text-muted"
               >
                 Desde
               </label>
@@ -328,14 +351,14 @@ export function BalanceBIPage() {
                 type="date"
                 value={dateFrom}
                 onChange={(e) => setDateFrom(e.target.value)}
-                className="min-h-10 w-full rounded-xl border border-border-subtle bg-surface px-2.5 text-xs text-ink"
+                className="input-ui w-full bg-card px-2.5 text-base tabular-nums"
               />
             </div>
 
             <div>
               <label
                 htmlFor="bi-to"
-                className="mb-1 block text-[11px] font-semibold text-ink-muted"
+                className="mb-1 block text-[11px] font-semibold text-muted"
               >
                 Hasta
               </label>
@@ -344,14 +367,14 @@ export function BalanceBIPage() {
                 type="date"
                 value={dateTo}
                 onChange={(e) => setDateTo(e.target.value)}
-                className="min-h-10 w-full rounded-xl border border-border-subtle bg-surface px-2.5 text-xs text-ink"
+                className="input-ui w-full bg-card px-2.5 text-base tabular-nums"
               />
             </div>
 
             <div>
               <label
                 htmlFor="bi-tipo"
-                className="mb-1 block text-[11px] font-semibold text-ink-muted"
+                className="mb-1 block text-[11px] font-semibold text-muted"
               >
                 Tipo de lista
               </label>
@@ -359,7 +382,7 @@ export function BalanceBIPage() {
                 id="bi-tipo"
                 value={tipoFilter}
                 onChange={(e) => setTipoFilter(e.target.value)}
-                className="min-h-10 w-full rounded-xl border border-border-subtle bg-surface px-2.5 text-xs text-ink"
+                className="input-ui w-full bg-card px-2.5 text-base"
               >
                 <option value="all">Todos los tipos</option>
                 {allTipos.map((t) => (
@@ -373,7 +396,7 @@ export function BalanceBIPage() {
             <div>
               <label
                 htmlFor="bi-estado"
-                className="mb-1 block text-[11px] font-semibold text-ink-muted"
+                className="mb-1 block text-[11px] font-semibold text-muted"
               >
                 Estado de lista
               </label>
@@ -385,7 +408,7 @@ export function BalanceBIPage() {
                     e.target.value as "all" | "activas" | "cerradas",
                   )
                 }
-                className="min-h-10 w-full rounded-xl border border-border-subtle bg-surface px-2.5 text-xs text-ink"
+                className="input-ui w-full bg-card px-2.5 text-base"
               >
                 <option value="all">Todas</option>
                 <option value="activas">Solo activas</option>
@@ -396,7 +419,7 @@ export function BalanceBIPage() {
             <div>
               <label
                 htmlFor="bi-cat"
-                className="mb-1 block text-[11px] font-semibold text-ink-muted"
+                className="mb-1 block text-[11px] font-semibold text-muted"
               >
                 Categoría
               </label>
@@ -404,7 +427,7 @@ export function BalanceBIPage() {
                 id="bi-cat"
                 value={categoriaFilter}
                 onChange={(e) => setCategoriaFilter(e.target.value)}
-                className="min-h-10 w-full rounded-xl border border-border-subtle bg-surface px-2.5 text-xs text-ink"
+                className="input-ui w-full bg-card px-2.5 text-base"
               >
                 <option value="all">Todas las categorías</option>
                 {categorias.map((c) => (
@@ -420,7 +443,7 @@ export function BalanceBIPage() {
             <div>
               <label
                 htmlFor="bi-lugar"
-                className="mb-1 block text-[11px] font-semibold text-ink-muted"
+                className="mb-1 block text-[11px] font-semibold text-muted"
               >
                 Lugar de compra
               </label>
@@ -428,7 +451,7 @@ export function BalanceBIPage() {
                 id="bi-lugar"
                 value={lugarFilter}
                 onChange={(e) => setLugarFilter(e.target.value)}
-                className="min-h-10 w-full rounded-xl border border-border-subtle bg-surface px-2.5 text-xs text-ink"
+                className="input-ui w-full bg-card px-2.5 text-base"
               >
                 <option value="all">Todos los lugares</option>
                 <option value="none">Sin lugar / Link compartido</option>
@@ -441,61 +464,62 @@ export function BalanceBIPage() {
             </div>
           </div>
         </div>
+        )}
       </section>
 
       {/* KPIs */}
       <section className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <article className="rounded-2xl border border-border-subtle bg-surface p-4 shadow-xs">
-          <p className="flex items-center gap-1.5 text-xs font-bold text-ink-muted">
-            <TrendingUp className="h-4 w-4 text-brand" aria-hidden="true" />
+        <article className="card-ui">
+          <p className="flex items-center gap-1.5 text-xs font-bold text-muted">
+            <TrendingUp className="h-4 w-4 text-primary" aria-hidden="true" />
             Gasto acumulado
           </p>
-          <p className="mt-2 font-display text-2xl font-extrabold text-ink tabular-nums-pen">
+          <p className="mt-2 font-display text-2xl font-extrabold text-main tabular-nums">
             {formatPen(kpis.totalCentimos)}
           </p>
-          <p className="mt-1 text-xs text-ink-muted tabular-nums-pen">
+          <p className="mt-1 text-xs text-muted tabular-nums">
             Prom. {formatPen(kpis.promedioPorLista)} / lista
           </p>
         </article>
 
-        <article className="rounded-2xl border border-border-subtle bg-surface p-4 shadow-xs">
-          <p className="flex items-center gap-1.5 text-xs font-bold text-ink-muted">
-            <CheckCircle2
-              className="h-4 w-4 text-comprado"
-              aria-hidden="true"
-            />
+        <article className="card-ui">
+          <p className="flex items-center gap-1.5 text-xs font-bold text-muted">
+            <CheckCircle2 className="h-4 w-4 text-success" aria-hidden="true" />
             Cumplimiento
           </p>
-          <p className="mt-2 font-display text-2xl font-extrabold text-comprado tabular-nums-pen">
+          <p className="mt-2 font-display text-2xl font-extrabold text-success tabular-nums">
             {kpis.cumplimientoPct}%
           </p>
-          <p className="mt-1 text-xs text-ink-muted">
+          <p className="mt-1 text-xs text-muted tabular-nums">
             {kpis.comprados} de {kpis.totalItems} ítems comprados
           </p>
         </article>
 
-        <article className="rounded-2xl border border-border-subtle bg-surface p-4 shadow-xs">
-          <p className="flex items-center gap-1.5 text-xs font-bold text-ink-muted">
-            <ShoppingBag className="h-4 w-4 text-falta" aria-hidden="true" />
+        <article className="card-ui">
+          <p className="flex items-center gap-1.5 text-xs font-bold text-muted">
+            <ShoppingBag
+              className="h-4 w-4 text-secondary"
+              aria-hidden="true"
+            />
             Listas analizadas
           </p>
-          <p className="mt-2 font-display text-2xl font-extrabold text-ink tabular-nums-pen">
+          <p className="mt-2 font-display text-2xl font-extrabold text-main tabular-nums">
             {filteredCiclos.length}
           </p>
-          <p className="mt-1 text-xs text-ink-muted">
+          <p className="mt-1 text-xs text-muted tabular-nums">
             {kpis.activasCount} activas · {kpis.cerradasCount} cerradas
           </p>
         </article>
 
-        <article className="rounded-2xl border border-border-subtle bg-surface p-4 shadow-xs">
-          <p className="flex items-center gap-1.5 text-xs font-bold text-ink-muted">
-            <Package className="h-4 w-4 text-pendiente" aria-hidden="true" />
+        <article className="card-ui">
+          <p className="flex items-center gap-1.5 text-xs font-bold text-muted">
+            <Package className="h-4 w-4 text-warning" aria-hidden="true" />
             Faltantes / No disp.
           </p>
-          <p className="mt-2 font-display text-2xl font-extrabold text-ink tabular-nums-pen">
+          <p className="mt-2 font-display text-2xl font-extrabold text-main tabular-nums">
             {kpis.pendientes + kpis.noDisponibles}
           </p>
-          <p className="mt-1 text-xs text-ink-muted">
+          <p className="mt-1 text-xs text-muted tabular-nums">
             {kpis.pendientes} pend. · {kpis.noDisponibles} no había
           </p>
         </article>
@@ -503,45 +527,45 @@ export function BalanceBIPage() {
 
       {/* Gráficos de barras por Categoría y Lugar */}
       <section className="grid gap-4 lg:grid-cols-2">
-        <article className="rounded-2xl border border-border-subtle bg-surface p-4 shadow-xs sm:p-5">
-          <h2 className="font-display text-base font-extrabold text-ink">
+        <article className="card-ui min-w-0 sm:p-5">
+          <h2 className="font-display text-base font-extrabold text-main">
             Gasto por categoría
           </h2>
-          <p className="mt-0.5 text-xs text-ink-muted">
-            Distribución del gasto e ítems comprados en el período filtrado.
-          </p>
 
           {byCategory.length === 0 ? (
-            <p className="mt-6 text-center text-xs text-ink-muted">
+            <p className="mt-6 text-center text-xs text-muted">
               No hay datos para estos filtros.
             </p>
           ) : (
             <div className="mt-4 space-y-3">
-              {byCategory.map((cat) => {
-                const maxGasto = Math.max(
-                  ...byCategory.map((c) => c.gasto),
-                  1,
-                );
+              {byCategory.map((cat, idx) => {
+                const maxGasto = Math.max(...byCategory.map((c) => c.gasto), 1);
                 const barWidth =
                   cat.gasto > 0
                     ? Math.max(6, Math.round((cat.gasto / maxGasto) * 100))
                     : 0;
+                const barColors = [
+                  "bg-primary",
+                  "bg-secondary",
+                  "bg-warning",
+                ] as const;
+                const barColor = barColors[idx % barColors.length];
                 return (
                   <div key={cat.nombre} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-ink">
+                      <span className="font-semibold text-main">
                         {cat.icono} {cat.nombre}
                       </span>
-                      <span className="font-bold text-ink tabular-nums-pen">
+                      <span className="font-bold text-main tabular-nums">
                         {formatPen(cat.gasto)}{" "}
-                        <span className="font-normal text-ink-muted">
+                        <span className="font-normal text-muted">
                           ({cat.comprados}/{cat.total})
                         </span>
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-surface-subtle">
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-alt">
                       <div
-                        className="h-full rounded-full bg-brand"
+                        className={`h-full rounded-full ${barColor}`}
                         style={{ width: `${barWidth}%` }}
                       />
                     </div>
@@ -552,43 +576,46 @@ export function BalanceBIPage() {
           )}
         </article>
 
-        <article className="rounded-2xl border border-border-subtle bg-surface p-4 shadow-xs sm:p-5">
-          <h2 className="flex items-center gap-1.5 font-display text-base font-extrabold text-ink">
-            <MapPin className="h-4 w-4 text-brand" aria-hidden="true" />
-            Gasto por lugar de compra
+        <article className="card-ui min-w-0 sm:p-5">
+          <h2 className="flex items-center gap-1.5 font-display text-base font-extrabold text-main">
+            <MapPin className="h-4 w-4 text-primary" aria-hidden="true" />
+            Gasto por lugar
           </h2>
-          <p className="mt-0.5 text-xs text-ink-muted">
-            Tiendas y canales donde se realizaron las compras.
-          </p>
 
           {byLugar.length === 0 ? (
-            <p className="mt-6 text-center text-xs text-ink-muted">
+            <p className="mt-6 text-center text-xs text-muted">
               Aún no hay compras registradas con los filtros actuales.
             </p>
           ) : (
             <div className="mt-4 space-y-3">
-              {byLugar.map((lug) => {
+              {byLugar.map((lug, idx) => {
                 const maxGasto = Math.max(...byLugar.map((l) => l.gasto), 1);
                 const barWidth =
                   lug.gasto > 0
                     ? Math.max(6, Math.round((lug.gasto / maxGasto) * 100))
                     : 0;
+                const barColors = [
+                  "bg-primary",
+                  "bg-secondary",
+                  "bg-warning",
+                ] as const;
+                const barColor = barColors[idx % barColors.length];
                 return (
                   <div key={lug.id} className="space-y-1">
                     <div className="flex items-center justify-between text-xs">
-                      <span className="font-semibold text-ink">
+                      <span className="font-semibold text-main">
                         {lug.nombre}
                       </span>
-                      <span className="font-bold text-ink tabular-nums-pen">
+                      <span className="font-bold text-main tabular-nums">
                         {formatPen(lug.gasto)}{" "}
-                        <span className="font-normal text-ink-muted">
+                        <span className="font-normal text-muted">
                           ({lug.items} ítems)
                         </span>
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-surface-subtle">
+                    <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-alt">
                       <div
-                        className="h-full rounded-full bg-comprado"
+                        className={`h-full rounded-full ${barColor}`}
                         style={{ width: `${barWidth}%` }}
                       />
                     </div>
@@ -602,69 +629,69 @@ export function BalanceBIPage() {
 
       {/* Balance detallado por lista + Top productos */}
       <section className="grid gap-4 lg:grid-cols-12">
-        <article className="rounded-2xl border border-border-subtle bg-surface p-4 shadow-xs sm:p-5 lg:col-span-7">
-          <h2 className="font-display text-base font-extrabold text-ink">
-            Balance por lista ({byLista.length})
+        <article className="card-ui sm:p-5 lg:col-span-7">
+          <h2 className="font-display text-base font-extrabold text-main tabular-nums">
+            Por lista ({byLista.length})
           </h2>
-          <p className="mt-0.5 text-xs text-ink-muted">
-            Resumen individual de cumplimiento y gasto por cada lista.
-          </p>
 
           {byLista.length === 0 ? (
-            <p className="mt-6 text-center text-xs text-ink-muted">
+            <p className="mt-6 text-center text-xs text-muted">
               No hay listas que coincidan con los filtros.
             </p>
           ) : (
             <div className="mt-3 space-y-2.5">
-              {byLista.map(({ ciclo, total, comprados, noDisp, pend, gasto }) => (
-                <div
-                  key={ciclo.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border-subtle bg-canvas px-3.5 py-3"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <p className="truncate font-display text-sm font-bold text-ink">
-                        {ciclo.nombre}
+              {byLista.map(
+                ({ ciclo, total, comprados, noDisp, pend, gasto }) => (
+                  <div
+                    key={ciclo.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-border bg-canvas px-3.5 py-3"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="truncate font-display text-sm font-bold text-main">
+                          {ciclo.nombre}
+                        </p>
+                        <span
+                          className={`rounded-full px-2 py-0.5 font-display text-[10px] font-bold ${
+                            ciclo.estado === "cerrado"
+                              ? "bg-surface-alt text-muted"
+                              : "bg-primary-soft text-primary"
+                          }`}
+                        >
+                          {ciclo.estado === "cerrado" ? "Cerrada" : "Activa"}
+                        </span>
+                      </div>
+                      <p className="mt-0.5 text-[11px] text-muted tabular-nums">
+                        {ciclo.tipo} ·{" "}
+                        {(ciclo.fecha_estimada || ciclo.created_at).slice(
+                          0,
+                          10,
+                        )}{" "}
+                        ·{" "}
+                        <span className="font-semibold text-success">
+                          {comprados}/{total} comprados
+                        </span>
+                        {noDisp > 0 ? ` · ${noDisp} no disp.` : ""}
+                        {pend > 0 ? ` · ${pend} pend.` : ""}
                       </p>
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                          ciclo.estado === "cerrado"
-                            ? "bg-surface-subtle text-ink-muted"
-                            : "bg-brand-soft text-brand"
-                        }`}
-                      >
-                        {ciclo.estado === "cerrado" ? "Cerrada" : "Activa"}
-                      </span>
                     </div>
-                    <p className="mt-0.5 text-[11px] text-ink-muted">
-                      {ciclo.tipo} ·{" "}
-                      {(ciclo.fecha_estimada || ciclo.created_at).slice(0, 10)} ·{" "}
-                      <span className="text-comprado font-semibold">
-                        {comprados}/{total} comprados
-                      </span>
-                      {noDisp > 0 ? ` · ${noDisp} no disp.` : ""}
-                      {pend > 0 ? ` · ${pend} pend.` : ""}
+                    <p className="font-display text-sm font-extrabold text-main tabular-nums">
+                      {formatPen(gasto)}
                     </p>
                   </div>
-                  <p className="font-display text-sm font-extrabold text-ink tabular-nums-pen">
-                    {formatPen(gasto)}
-                  </p>
-                </div>
-              ))}
+                ),
+              )}
             </div>
           )}
         </article>
 
-        <article className="rounded-2xl border border-border-subtle bg-surface p-4 shadow-xs sm:p-5 lg:col-span-5">
-          <h2 className="font-display text-base font-extrabold text-ink">
+        <article className="card-ui sm:p-5 lg:col-span-5">
+          <h2 className="font-display text-base font-extrabold text-main">
             Top productos
           </h2>
-          <p className="mt-0.5 text-xs text-ink-muted">
-            Productos con mayor gasto o frecuencia de pedido.
-          </p>
 
           {topProductos.length === 0 ? (
-            <p className="mt-6 text-center text-xs text-ink-muted">
+            <p className="mt-6 text-center text-xs text-muted">
               Sin productos en este rango.
             </p>
           ) : (
@@ -672,22 +699,22 @@ export function BalanceBIPage() {
               {topProductos.map((p) => (
                 <li
                   key={p.nombre}
-                  className="flex items-center justify-between gap-2 rounded-xl border border-border-subtle bg-canvas px-3 py-2"
+                  className="flex items-center justify-between gap-2 rounded-xl border border-border bg-canvas px-3 py-2"
                 >
                   <div className="flex min-w-0 items-center gap-2">
                     <span className="text-base" aria-hidden="true">
                       {p.icono}
                     </span>
                     <div className="min-w-0">
-                      <p className="truncate text-xs font-bold text-ink">
+                      <p className="truncate text-xs font-bold text-main">
                         {p.nombre}
                       </p>
-                      <p className="text-[11px] text-ink-muted">
+                      <p className="text-[11px] text-muted tabular-nums">
                         Pedido {p.veces} {p.veces === 1 ? "vez" : "veces"}
                       </p>
                     </div>
                   </div>
-                  <span className="shrink-0 font-mono text-xs font-bold text-ink tabular-nums-pen">
+                  <span className="shrink-0 font-mono text-xs font-bold text-main tabular-nums">
                     {formatPen(p.gasto)}
                   </span>
                 </li>

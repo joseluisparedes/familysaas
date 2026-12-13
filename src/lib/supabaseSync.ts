@@ -101,7 +101,10 @@ export async function callRpc<T = { ok: boolean; id?: string; error?: string }>(
 
 const LIVE_CHANNEL = "familysaas-live";
 
-export function broadcastLiveSync(scope: "household" | "platform", hogarId?: string) {
+export function broadcastLiveSync(
+  scope: "household" | "platform",
+  hogarId?: string,
+) {
   if (!isSupabaseConfigured) return;
   const ch = supabase.channel(LIVE_CHANNEL);
   ch.subscribe((status) => {
@@ -128,7 +131,9 @@ export function subscribeLiveSync(
   const ch = supabase
     .channel(LIVE_CHANNEL)
     .on("broadcast", { event: "sync" }, (msg) => {
-      onSync((msg.payload ?? {}) as { scope?: string; hogarId?: string | null });
+      onSync(
+        (msg.payload ?? {}) as { scope?: string; hogarId?: string | null },
+      );
     })
     .subscribe();
 

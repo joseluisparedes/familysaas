@@ -8,13 +8,10 @@ import {
   Search,
   X,
 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { useHogar } from "@/context/HogarContext";
-import {
-  findDuplicateByName,
-  findSimilarProducts,
-} from "@/lib/duplicateCheck";
+import { findDuplicateByName, findSimilarProducts } from "@/lib/duplicateCheck";
 
 export function QueFaltaPage() {
   const {
@@ -42,6 +39,12 @@ export function QueFaltaPage() {
 
   // Modal nuevo producto
   const [showAddModal, setShowAddModal] = useState(false);
+
+  useEffect(() => {
+    const onQuickAdd = () => setShowAddModal(true);
+    window.addEventListener("hogar:quick-add", onQuickAdd);
+    return () => window.removeEventListener("hogar:quick-add", onQuickAdd);
+  }, []);
   const [newName, setNewName] = useState("");
   const [newCatId, setNewCatId] = useState(categorias[0]?.id ?? "");
   const [newIcon, setNewIcon] = useState("🛒");
@@ -66,7 +69,9 @@ export function QueFaltaPage() {
     const catMap = new Map(categorias.map((c) => [c.id, c]));
     const prodMap = new Map(productos.map((p) => [p.id, p]));
     return itemsCiclo
-      .filter((it) => it.ciclo_id === activeCycle.id && it.agregado_por_comprador)
+      .filter(
+        (it) => it.ciclo_id === activeCycle.id && it.agregado_por_comprador,
+      )
       .map((item) => {
         const producto = prodMap.get(item.producto_id);
         if (!producto) return null;
@@ -128,9 +133,7 @@ export function QueFaltaPage() {
               const idxA = customProdOrder.indexOf(a.id);
               const idxB = customProdOrder.indexOf(b.id);
               if (idxA >= 0 || idxB >= 0) {
-                return (
-                  (idxA >= 0 ? idxA : 10000) - (idxB >= 0 ? idxB : 10000)
-                );
+                return (idxA >= 0 ? idxA : 10000) - (idxB >= 0 ? idxB : 10000);
               }
             }
             return b.uso_count - a.uso_count;
@@ -142,11 +145,11 @@ export function QueFaltaPage() {
 
   if (!activeCycle) {
     return (
-      <div className="rounded-2xl border border-border-subtle bg-surface p-8 text-center">
-        <p className="font-display text-lg font-bold text-ink">
+      <div className="card-ui p-8 text-center">
+        <p className="font-display text-lg font-bold text-main">
           No hay ciclos abiertos
         </p>
-        <p className="mt-1 text-sm text-ink-muted">
+        <p className="mt-1 text-sm text-muted">
           Pide al Propietario o Comprador abrir un ciclo en la pestaña Ciclos.
         </p>
       </div>
@@ -154,13 +157,13 @@ export function QueFaltaPage() {
   }
 
   return (
-    <div className="space-y-2.5">
-      {/* Cabecera compacta de ciclo y buscador */}
-      <div className="rounded-2xl border border-border-subtle bg-surface p-2.5 shadow-xs">
+    <div className="space-y-3">
+      {/* Cabecera flotante compacta */}
+      <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
           <div className="min-w-0 flex-1">
             {openCycles.length === 1 ? (
-              <h1 className="truncate font-display text-base font-extrabold text-ink">
+              <h1 className="truncate font-display text-lg font-extrabold text-main">
                 {activeLugar ? `📍 ${activeLugar.nombre}` : activeCycle.nombre}
               </h1>
             ) : (
@@ -168,12 +171,11 @@ export function QueFaltaPage() {
                 aria-label="Seleccionar ciclo abierto"
                 value={activeCycle.id}
                 onChange={(e) => setSelectedCycleId(e.target.value)}
-                className="w-full max-w-[190px] truncate rounded-lg border border-border-subtle bg-canvas px-2 py-1 font-display text-sm font-bold text-ink"
+                className="h-10 w-full min-w-0 truncate rounded-full border border-border bg-card px-3.5 font-display text-base font-bold text-main focus:border-primary focus:outline-none"
               >
                 {openCycles.map((c) => (
                   <option key={c.id} value={c.id}>
-                    {c.nombre} (
-                    {c.estado === "en_compra" ? "En compra" : "Abierto"})
+                    {c.nombre}
                   </option>
                 ))}
               </select>
@@ -181,8 +183,8 @@ export function QueFaltaPage() {
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
-            <span className="inline-flex items-center rounded-lg bg-falta-soft px-2 py-1 font-display text-xs font-extrabold text-falta">
-              {requestedCount} {requestedCount === 1 ? "pedido" : "pedidos"}
+            <span className="inline-flex h-9 items-center rounded-full bg-secondary-soft px-3 font-display text-xs font-extrabold text-secondary tabular-nums">
+              {requestedCount}
             </span>
             <button
               type="button"
@@ -197,7 +199,7 @@ export function QueFaltaPage() {
                 }
               }}
               aria-label="Compartir link"
-              className="tap-press flex min-h-8 items-center gap-1 rounded-lg border border-brand/30 bg-brand-soft px-2.5 text-xs font-bold text-brand"
+              className="tap-press flex h-9 items-center gap-1 rounded-full bg-primary-soft px-3 font-display text-xs font-semibold text-primary hover:bg-primary hover:text-primary-fg"
             >
               {copiedLink ? (
                 <>
@@ -214,10 +216,10 @@ export function QueFaltaPage() {
           </div>
         </div>
 
-        <div className="mt-2 flex gap-2">
+        <div className="flex gap-2">
           <div className="relative flex-1">
             <Search
-              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-ink-muted"
+              className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-muted"
               aria-hidden="true"
             />
             <input
@@ -225,13 +227,13 @@ export function QueFaltaPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Buscar producto..."
-              className="min-h-10 w-full rounded-xl border border-border-subtle bg-canvas pr-3 pl-9 text-sm text-ink focus:border-brand focus:outline-none"
+              className="h-11 w-full rounded-full border border-border bg-card pr-4 pl-10 text-base text-main focus:border-primary focus:outline-none"
             />
           </div>
           <button
             type="button"
             onClick={() => setShowAddModal(true)}
-            className="tap-press flex min-h-10 shrink-0 items-center gap-1 rounded-xl bg-brand px-3 text-xs font-bold text-white hover:bg-brand-hover"
+            className="tap-press hidden h-11 shrink-0 items-center gap-1 rounded-full bg-primary px-4 font-display text-xs font-semibold text-primary-fg hover:bg-primary-hover md:flex"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
             <span>Nuevo</span>
@@ -241,17 +243,10 @@ export function QueFaltaPage() {
 
       {/* Módulo diferencial: productos agregados por el comprador */}
       {buyerAddedItems.length > 0 && (
-        <section className="rounded-2xl border-2 border-brand/30 bg-brand-soft/40 p-3">
-          <div className="mb-2 flex items-center justify-between gap-2">
-            <div>
-              <h2 className="font-display text-sm font-extrabold text-brand">
-                🛒 Agregado por comprador ({buyerAddedItems.length})
-              </h2>
-              <p className="text-[11px] text-ink-muted">
-                Productos sumados durante la compra; también se incluirán al duplicar esta lista.
-              </p>
-            </div>
-          </div>
+        <section className="rounded-2xl border border-primary/30 bg-primary-soft/60 p-3">
+          <h2 className="mb-2 font-display text-sm font-extrabold text-primary">
+            🛒 Agregado por comprador ({buyerAddedItems.length})
+          </h2>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {buyerAddedItems.map(({ item, producto, categoriaNombre }) => {
               const isBought = item.estado === "comprado";
@@ -259,24 +254,24 @@ export function QueFaltaPage() {
               return (
                 <div
                   key={item.id}
-                  className="flex items-start gap-2 rounded-xl border border-brand/20 bg-surface p-2"
+                  className="flex items-start gap-2 rounded-xl border border-primary/20 bg-card p-2.5"
                 >
                   <span className="text-xl leading-none" aria-hidden="true">
                     {producto.icono}
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-display text-xs font-bold text-ink">
+                    <p className="truncate font-display text-xs font-bold text-main">
                       {producto.nombre}
                     </p>
-                    <p className="truncate text-[10px] text-ink-muted">
+                    <p className="truncate text-[10px] text-muted">
                       {categoriaNombre} ·{" "}
                       <span
                         className={
                           isBought
-                            ? "font-bold text-comprado"
+                            ? "font-bold text-success"
                             : isUnavailable
-                              ? "font-bold text-no-encontrado"
-                              : "font-bold text-brand"
+                              ? "font-bold text-danger"
+                              : "font-bold text-primary"
                         }
                       >
                         {isBought
@@ -287,7 +282,7 @@ export function QueFaltaPage() {
                       </span>
                     </p>
                     {item.nota && (
-                      <p className="mt-0.5 truncate text-[10px] font-medium text-ink">
+                      <p className="mt-0.5 truncate text-[10px] font-medium text-main">
                         {item.nota}
                       </p>
                     )}
@@ -303,7 +298,7 @@ export function QueFaltaPage() {
       <div className="space-y-6">
         {filteredByCategory.map(({ cat, prods }) => (
           <section key={cat.id} className="space-y-2.5">
-            <h2 className="flex items-center gap-2 font-display text-base font-bold text-ink">
+            <h2 className="flex items-center gap-2 font-display text-base font-bold text-main">
               <span aria-hidden="true">{cat.icono}</span>
               <span>{cat.nombre}</span>
             </h2>
@@ -318,10 +313,10 @@ export function QueFaltaPage() {
                     key={prod.id}
                     className={`relative flex min-h-[96px] flex-col justify-between rounded-2xl border p-2.5 transition-colors ${
                       isLocked
-                        ? "border-comprado bg-comprado-soft"
+                        ? "border-success bg-success/18"
                         : isSelected
-                          ? "border-falta bg-falta-soft ring-2 ring-falta/25"
-                          : "border-border-subtle bg-surface"
+                          ? "border-secondary bg-secondary-soft ring-2 ring-secondary/25"
+                          : "border-border bg-card"
                     }`}
                   >
                     {item && !isLocked && (
@@ -337,11 +332,15 @@ export function QueFaltaPage() {
                             ? `Editar observación de ${prod.nombre}`
                             : `Agregar observación a ${prod.nombre}`
                         }
-                        title={item.nota ? "Editar observación" : "Agregar observación"}
-                        className={`tap-press absolute right-9 top-2.5 z-10 flex h-6 w-6 items-center justify-center rounded-full border transition-colors ${
+                        title={
                           item.nota
-                            ? "border-falta bg-falta text-white"
-                            : "border-border-subtle bg-surface/90 text-ink-muted hover:text-falta"
+                            ? "Editar observación"
+                            : "Agregar observación"
+                        }
+                        className={`tap-press absolute right-9 top-2 z-10 flex h-8 w-8 items-center justify-center rounded-full border transition-colors ${
+                          item.nota
+                            ? "border-secondary bg-secondary text-white"
+                            : "border-border bg-card/90 text-muted hover:text-secondary"
                         }`}
                       >
                         <MessageSquarePlus
@@ -355,7 +354,7 @@ export function QueFaltaPage() {
                       type="button"
                       disabled={isLocked}
                       onClick={() => toggleItemFalta(activeCycle.id, prod.id)}
-                      className="tap-press flex flex-1 flex-col items-start text-left"
+                      className="tap-press flex min-h-11 flex-1 flex-col items-start text-left"
                     >
                       <div className="flex w-full items-start justify-between">
                         <span
@@ -365,30 +364,30 @@ export function QueFaltaPage() {
                           {prod.icono}
                         </span>
                         {isLocked ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-comprado px-2 py-0.5 text-[10px] font-bold text-white">
+                          <span className="inline-flex items-center gap-1 rounded-full bg-success px-2 py-0.5 font-display text-[10px] font-bold text-white">
                             <Lock className="h-3 w-3" aria-hidden="true" />
                             Comprado
                           </span>
                         ) : isSelected ? (
-                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-falta text-white">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-secondary text-white">
                             <Check className="h-3.5 w-3.5" aria-hidden="true" />
                           </span>
                         ) : null}
                       </div>
-                      <p className="mt-2 font-display text-sm font-bold leading-snug text-ink">
+                      <p className="mt-2 font-display text-sm font-bold leading-snug text-main">
                         {prod.nombre}
                       </p>
                       {item?.agregado_por_comprador && (
-                        <span className="mt-0.5 inline-block rounded-md bg-brand-soft px-1.5 py-0.5 text-[10px] font-bold text-brand">
+                        <span className="mt-0.5 inline-block rounded-md bg-primary-soft px-1.5 py-0.5 text-[10px] font-bold text-primary">
                           Agregado por comprador
                         </span>
                       )}
                       {item?.nota ? (
-                        <p className="mt-0.5 line-clamp-1 text-[11px] font-semibold text-falta">
+                        <p className="mt-0.5 line-clamp-1 text-[11px] font-semibold text-secondary">
                           {item.nota}
                         </p>
                       ) : (
-                        <p className="mt-0.5 text-[11px] text-ink-muted">
+                        <p className="mt-0.5 text-[11px] text-muted">
                           {prod.unidad_defecto}
                         </p>
                       )}
@@ -403,17 +402,17 @@ export function QueFaltaPage() {
 
       {/* Modal editar observación opcional */}
       {editingItemId && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
-          <div className="w-full max-w-md rounded-2xl bg-surface p-5 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4 sm:items-center">
+          <div className="card-ui w-full max-w-md p-5">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="font-display text-base font-bold">
+              <h3 className="font-display text-base font-bold text-main">
                 Observación del pedido
               </h3>
               <button
                 type="button"
                 onClick={() => setEditingItemId(null)}
                 aria-label="Cerrar"
-                className="rounded-lg p-1.5 text-ink-muted hover:bg-surface-subtle"
+                className="flex h-11 w-11 items-center justify-center rounded-xl text-muted hover:bg-surface-alt"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -422,7 +421,7 @@ export function QueFaltaPage() {
               <div>
                 <label
                   htmlFor="edit-note"
-                  className="mb-1 block text-xs font-semibold text-ink-muted"
+                  className="mb-1 block text-xs font-semibold text-muted"
                 >
                   Observación (opcional)
                 </label>
@@ -432,7 +431,7 @@ export function QueFaltaPage() {
                   value={noteInput}
                   onChange={(e) => setNoteInput(e.target.value)}
                   placeholder="ej. maduras, marca de siempre, sin sal"
-                  className="min-h-11 w-full rounded-xl border border-border-subtle bg-canvas px-3 text-sm"
+                  className="input-ui w-full px-3 text-base"
                 />
               </div>
               <button
@@ -441,7 +440,7 @@ export function QueFaltaPage() {
                   updateItemNote(editingItemId, "", noteInput.trim());
                   setEditingItemId(null);
                 }}
-                className="tap-press min-h-12 w-full rounded-xl bg-brand font-bold text-white"
+                className="tap-press btn-primary-ui w-full"
               >
                 Guardar observación
               </button>
@@ -452,17 +451,17 @@ export function QueFaltaPage() {
 
       {/* Modal agregar producto nuevo (RF-1.9 + RF-1.10 duplicados) */}
       {showAddModal && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40 p-4 sm:items-center">
-          <div className="w-full max-w-md rounded-2xl bg-surface p-5 shadow-xl">
+        <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/45 p-4 sm:items-center">
+          <div className="card-ui w-full max-w-md p-5">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="font-display text-base font-bold">
+              <h3 className="font-display text-base font-bold text-main">
                 + Agregar producto nuevo
               </h3>
               <button
                 type="button"
                 onClick={() => setShowAddModal(false)}
                 aria-label="Cerrar"
-                className="rounded-lg p-1.5 text-ink-muted hover:bg-surface-subtle"
+                className="flex h-11 w-11 items-center justify-center rounded-xl text-muted hover:bg-surface-alt"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -471,7 +470,7 @@ export function QueFaltaPage() {
               <div>
                 <label
                   htmlFor="new-prod-name"
-                  className="mb-1 block text-xs font-semibold text-ink-muted"
+                  className="mb-1 block text-xs font-semibold text-muted"
                 >
                   Nombre del producto *
                 </label>
@@ -481,17 +480,20 @@ export function QueFaltaPage() {
                   value={newName}
                   onChange={(e) => setNewName(e.target.value)}
                   placeholder="ej. Palta fuerte"
-                  className="min-h-11 w-full rounded-xl border border-border-subtle bg-canvas px-3 text-sm"
+                  className="input-ui w-full px-3 text-base"
                 />
               </div>
 
               {duplicates.length > 0 && (
-                <div className="rounded-xl border border-pendiente/40 bg-pendiente-soft p-3 text-xs text-pendiente">
+                <div className="alert-warning-ui rounded-xl p-3 text-xs">
                   <p className="flex items-center gap-1.5 font-bold">
-                    <AlertTriangle className="h-4 w-4" aria-hidden="true" />
+                    <AlertTriangle
+                      className="h-4 w-4 text-warning"
+                      aria-hidden="true"
+                    />
                     Posible duplicado encontrado:
                   </p>
-                  <p className="mt-1">
+                  <p className="mt-1 text-muted">
                     {duplicates.map((d) => d.nombre).join(", ")}
                   </p>
                 </div>
@@ -500,7 +502,7 @@ export function QueFaltaPage() {
               <div>
                 <label
                   htmlFor="new-prod-cat"
-                  className="mb-1 block text-xs font-semibold text-ink-muted"
+                  className="mb-1 block text-xs font-semibold text-muted"
                 >
                   Categoría *
                 </label>
@@ -508,7 +510,7 @@ export function QueFaltaPage() {
                   id="new-prod-cat"
                   value={newCatId}
                   onChange={(e) => setNewCatId(e.target.value)}
-                  className="min-h-11 w-full rounded-xl border border-border-subtle bg-canvas px-3 text-sm"
+                  className="input-ui w-full px-3 text-base"
                 >
                   {categorias.map((c) => (
                     <option key={c.id} value={c.id}>
@@ -522,7 +524,7 @@ export function QueFaltaPage() {
                 <div>
                   <label
                     htmlFor="new-prod-icon"
-                    className="mb-1 block text-xs font-semibold text-ink-muted"
+                    className="mb-1 block text-xs font-semibold text-muted"
                   >
                     Ícono
                   </label>
@@ -531,13 +533,13 @@ export function QueFaltaPage() {
                     type="text"
                     value={newIcon}
                     onChange={(e) => setNewIcon(e.target.value)}
-                    className="min-h-11 w-full rounded-xl border border-border-subtle bg-canvas px-3 text-sm"
+                    className="input-ui w-full px-3 text-base"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor="new-prod-unit"
-                    className="mb-1 block text-xs font-semibold text-ink-muted"
+                    className="mb-1 block text-xs font-semibold text-muted"
                   >
                     Unidad
                   </label>
@@ -546,7 +548,7 @@ export function QueFaltaPage() {
                     type="text"
                     value={newUnit}
                     onChange={(e) => setNewUnit(e.target.value)}
-                    className="min-h-11 w-full rounded-xl border border-border-subtle bg-canvas px-3 text-sm"
+                    className="input-ui w-full px-3 text-base"
                   />
                 </div>
               </div>
@@ -568,7 +570,7 @@ export function QueFaltaPage() {
                   setNewName("");
                   setShowAddModal(false);
                 }}
-                className="tap-press min-h-12 w-full rounded-xl bg-brand font-bold text-white disabled:opacity-50"
+                className="tap-press btn-primary-ui w-full disabled:opacity-50"
               >
                 Guardar y marcar como falta
               </button>

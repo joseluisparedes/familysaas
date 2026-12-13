@@ -1,0 +1,1377 @@
+<!DOCTYPE html>
+<html lang="es-PE">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#f8f7f4" />
+  <title>Hogar — Mockup Globo IA Multimodal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #eceae4;
+      --bg-app: #f8f7f4;
+      --bg-card: #ffffff;
+      --bg-subtle: #f1efe9;
+      --text-primary: #18181b;
+      --text-secondary: #52525b;
+      --text-muted: #71717a;
+      --border: rgba(24, 24, 27, 0.08);
+      --border-strong: rgba(24, 24, 27, 0.14);
+
+      --accent: #0f766e;
+      --accent-soft: #ccfbf1;
+      --accent-text: #115e59;
+
+      --buy-bg: #ecfdf5;
+      --buy-border: #a7f3d0;
+      --buy-text: #065f46;
+
+      --have-bg: #f4f4f5;
+      --have-border: #e4e4e7;
+      --have-text: #3f3f46;
+
+      --ask-bg: #fffbeb;
+      --ask-border: #fde68a;
+      --ask-text: #92400e;
+
+      --danger: #dc2626;
+
+      --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+      --ease-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
+      --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      --font-display: "Plus Jakarta Sans", "Inter", -apple-system, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior: none;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100dvh;
+    }
+
+    button {
+      font-family: inherit;
+      cursor: pointer;
+      border: none;
+      background: none;
+      padding: 0;
+      color: inherit;
+      touch-action: manipulation;
+      user-select: none;
+      transition: transform 110ms var(--ease-out), background-color 140ms var(--ease-out), opacity 140ms var(--ease-out);
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    input, textarea {
+      font-family: inherit;
+      font-size: 16px;
+    }
+
+    .phone-frame {
+      position: relative;
+      width: 100%;
+      max-width: 402px;
+      height: 100dvh;
+      max-height: 860px;
+      background: var(--bg-app);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 520px) {
+      .phone-frame {
+        height: min(844px, 94dvh);
+        border-radius: 40px;
+        box-shadow:
+          0 24px 60px rgba(24, 24, 27, 0.14),
+          0 0 0 1px rgba(24, 24, 27, 0.08);
+      }
+    }
+
+    /* Header */
+    .app-header {
+      padding: calc(16px + env(safe-area-inset-top)) 20px 12px;
+      background: rgba(248, 247, 244, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      z-index: 10;
+    }
+
+    .header-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+    }
+
+    .cycle-badge {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-text);
+      background: var(--accent-soft);
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+
+    .app-title {
+      margin: 6px 0 2px;
+      font-family: var(--font-display);
+      font-size: 27px;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .summary-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .summary-total {
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    /* Main List */
+    .list-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 14px 16px 110px;
+      overscroll-behavior: contain;
+    }
+
+    .section-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin: 14px 4px 8px;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .section-label:first-child { margin-top: 2px; }
+
+    .card-group {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      overflow: hidden;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03);
+    }
+
+    .item-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+
+    .item-row:last-child { border-bottom: none; }
+
+    .item-row.just-added {
+      animation: row-enter 240ms var(--ease-out) both;
+      animation-delay: var(--stagger, 0ms);
+    }
+
+    @keyframes row-enter {
+      from {
+        opacity: 0;
+        transform: translateY(6px) scale(0.985);
+        background-color: var(--buy-bg);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        background-color: var(--bg-card);
+      }
+    }
+
+    .check-btn {
+      width: 22px;
+      height: 22px;
+      border-radius: 7px;
+      border: 1.5px solid var(--border-strong);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      background: var(--bg-card);
+    }
+
+    .item-row.done .check-btn {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .item-info { flex: 1; min-width: 0; }
+
+    .item-name {
+      font-size: 15px;
+      font-weight: 500;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .item-row.done .item-name {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .item-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .ai-tag {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--accent-text);
+      background: var(--accent-soft);
+      padding: 1px 6px;
+      border-radius: 5px;
+    }
+
+    .item-qty {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--bg-subtle);
+      padding: 4px 9px;
+      border-radius: 8px;
+      font-variant-numeric: tabular-nums;
+      flex-shrink: 0;
+    }
+
+    .item-price {
+      font-size: 14px;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+      min-width: 58px;
+      text-align: right;
+      flex-shrink: 0;
+    }
+
+    .item-row.done .item-price { color: var(--text-muted); }
+
+    /* =======================================================
+       FLOATING AI BUBBLE + EDGE-HIDE DOCK
+       ======================================================= */
+    .ai-fab-cluster {
+      position: absolute;
+      right: 16px;
+      bottom: calc(18px + env(safe-area-inset-bottom));
+      z-index: 25;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: transform 320ms var(--ease-spring), opacity 220ms var(--ease-out);
+    }
+
+    .ai-fab-cluster.docked-hidden {
+      transform: translateX(calc(100% + 24px));
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Hide-to-edge pill next to the bubble */
+    .edge-hide-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      font-size: 12px;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    }
+
+    /* Main AI Orb / Bubble */
+    .ai-orb-btn {
+      position: relative;
+      width: 60px;
+      height: 60px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #0f766e 0%, #0d9488 45%, #2563eb 100%);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      box-shadow:
+        0 10px 28px rgba(15, 118, 110, 0.36),
+        0 2px 8px rgba(0, 0, 0, 0.12),
+        inset 0 1px 1px rgba(255, 255, 255, 0.35);
+      touch-action: none;
+    }
+
+    /* Subtle living AI ring */
+    .ai-orb-btn::before {
+      content: "";
+      position: absolute;
+      inset: -4px;
+      border-radius: 999px;
+      background: conic-gradient(from 0deg, rgba(13, 148, 136, 0.5), rgba(37, 99, 235, 0.35), rgba(16, 185, 129, 0.5), rgba(13, 148, 136, 0.5));
+      z-index: -1;
+      opacity: 0.65;
+      animation: orb-spin 7s linear infinite;
+    }
+
+    @keyframes orb-spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .orb-tooltip {
+      position: absolute;
+      right: 70px;
+      white-space: nowrap;
+      background: #18181b;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 999px;
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.16);
+      pointer-events: none;
+      opacity: 0.94;
+      transition: opacity 200ms var(--ease-out), transform 200ms var(--ease-out);
+    }
+
+    .ai-fab-cluster.hide-tip .orb-tooltip {
+      opacity: 0;
+      transform: translateX(6px);
+    }
+
+    /* Edge-Docked Handle (when bubble is hidden on screen edge) */
+    .edge-restore-tab {
+      position: absolute;
+      right: 0;
+      bottom: calc(28px + env(safe-area-inset-bottom));
+      z-index: 25;
+      background: linear-gradient(135deg, #0f766e, #2563eb);
+      color: #fff;
+      padding: 10px 8px 10px 10px;
+      border-radius: 16px 0 0 16px;
+      box-shadow: -4px 6px 18px rgba(15, 118, 110, 0.28);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      font-weight: 700;
+      transform: translateX(100%);
+      transition: transform 280ms var(--ease-spring);
+    }
+
+    .edge-restore-tab.visible {
+      transform: translateX(0);
+    }
+
+    /* =======================================================
+       FLOATING AI CHAT POPOVER (anchored to bottom-right bubble)
+       ======================================================= */
+    .chat-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(24, 24, 27, 0.22);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 220ms var(--ease-out);
+      z-index: 30;
+    }
+
+    .chat-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .chat-window {
+      position: absolute;
+      left: 12px;
+      right: 12px;
+      bottom: calc(14px + env(safe-area-inset-bottom));
+      height: 76%;
+      background: var(--bg-app);
+      border: 1px solid var(--border-strong);
+      border-radius: 26px;
+      box-shadow: 0 20px 50px rgba(24, 24, 27, 0.22);
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+
+      transform-origin: bottom right;
+      transform: scale(0.86) translateY(18px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 260ms var(--ease-out), opacity 200ms var(--ease-out);
+    }
+
+    .chat-window.open {
+      transform: scale(1) translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .chat-header {
+      padding: 12px 14px;
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .chat-brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+
+    .mini-orb {
+      width: 28px;
+      height: 28px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #0f766e, #2563eb);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 13px;
+    }
+
+    .chat-title {
+      font-size: 15px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .chat-sub {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .close-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      color: var(--text-secondary);
+      display: grid;
+      place-items: center;
+      font-size: 14px;
+    }
+
+    /* Quick Multimodal Demo Strip */
+    .quick-prompts {
+      display: flex;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 9px 12px;
+      background: var(--bg-app);
+      border-bottom: 1px solid var(--border);
+      scrollbar-width: none;
+    }
+    .quick-prompts::-webkit-scrollbar { display: none; }
+
+    .prompt-pill {
+      flex-shrink: 0;
+      font-size: 12px;
+      color: var(--text-secondary);
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 5px 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    /* Chat Messages */
+    .chat-scroll {
+      flex: 1;
+      overflow-y: auto;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overscroll-behavior: contain;
+    }
+
+    .msg-user {
+      align-self: flex-end;
+      max-width: 85%;
+      background: var(--text-primary);
+      color: #fff;
+      padding: 10px 13px;
+      border-radius: 18px 18px 4px 18px;
+      font-size: 13.5px;
+      line-height: 1.4;
+      animation: msg-in 200ms var(--ease-out) both;
+    }
+
+    .msg-attachment-img {
+      width: 100%;
+      max-width: 200px;
+      max-height: 140px;
+      object-fit: cover;
+      border-radius: 12px;
+      margin-bottom: 6px;
+      display: block;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+    }
+
+    .msg-audio-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.14);
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      margin-bottom: 4px;
+    }
+
+    .msg-ai {
+      align-self: stretch;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 11px 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.03);
+      animation: msg-in 240ms var(--ease-out) both;
+    }
+
+    @keyframes msg-in {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .ai-header {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--accent-text);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .action-block {
+      border-radius: 12px;
+      padding: 8px 10px;
+      margin-top: 7px;
+    }
+    .action-block.buy { background: var(--buy-bg); border: 1px solid var(--buy-border); }
+    .action-block.have { background: var(--have-bg); border: 1px solid var(--have-border); }
+    .action-block.ask { background: var(--ask-bg); border: 1px solid var(--ask-border); }
+
+    .block-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin-bottom: 5px;
+    }
+    .action-block.buy .block-title { color: var(--buy-text); }
+    .action-block.have .block-title { color: var(--have-text); }
+    .action-block.ask .block-title { color: var(--ask-text); }
+
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 6px; }
+
+    .action-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #fff;
+      border: 1px solid var(--border-strong);
+      border-radius: 999px;
+      padding: 4px 10px;
+      font-size: 12.5px;
+      font-weight: 500;
+    }
+
+    .chip-step {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--accent-text);
+      padding: 0 3px;
+    }
+
+    /* Pending Attachment / Voice Recording Banner */
+    .pending-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin: 0 12px 6px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      font-size: 12.5px;
+    }
+
+    .pending-bar.active { display: flex; }
+
+    .pending-bar.recording {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: #991b1b;
+    }
+
+    .pulse-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 999px;
+      background: var(--danger);
+      animation: pulse 1s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.35); opacity: 0.55; }
+    }
+
+    /* Multimodal Composer (Unified 2-row AI box) */
+    .composer {
+      padding: 10px 12px 12px;
+      background: var(--bg-card);
+      border-top: 1px solid var(--border);
+    }
+
+    .composer-box {
+      background: var(--bg-app);
+      border: 1px solid var(--border-strong);
+      border-radius: 20px;
+      padding: 10px 10px 8px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 150ms var(--ease-out), background-color 150ms var(--ease-out);
+    }
+
+    .composer-box:focus-within {
+      border-color: var(--accent);
+      background: #fff;
+    }
+
+    .composer-input {
+      width: 100%;
+      border: none;
+      background: transparent;
+      padding: 0;
+      resize: none;
+      min-height: 24px;
+      max-height: 96px;
+      font-size: 16px;
+      font-weight: 450;
+      letter-spacing: -0.01em;
+      line-height: 1.45;
+      outline: none;
+      overflow-y: hidden;
+      color: var(--text-primary);
+    }
+
+    .composer-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .composer-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .media-tools {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .tool-btn {
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    .tool-btn.recording {
+      background: var(--danger);
+      border-color: var(--danger);
+      color: #fff;
+    }
+
+    .send-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .tool-btn:hover { background: #e7e4dc; color: var(--text-primary); }
+      .prompt-pill:hover { border-color: var(--accent); }
+    }
+
+    /* Sonner Toast */
+    .toast-host {
+      position: absolute;
+      top: calc(14px + env(safe-area-inset-top));
+      left: 14px;
+      right: 14px;
+      z-index: 60;
+      pointer-events: none;
+      display: flex;
+      justify-content: center;
+    }
+
+    .toast {
+      pointer-events: auto;
+      width: 100%;
+      background: #18181b;
+      color: #fafafa;
+      border-radius: 14px;
+      padding: 10px 12px 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 13px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.22);
+      opacity: 0;
+      transform: translateY(-12px) scale(0.96);
+      transition: transform 280ms var(--ease-out), opacity 220ms var(--ease-out);
+    }
+
+    .toast.visible {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+
+    .toast-undo {
+      background: rgba(255, 255, 255, 0.14);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 10px;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+  </style>
+</head>
+<body>
+  <div class="phone-frame">
+    <!-- Hidden file inputs for Image & Audio Upload -->
+    <input type="file" id="imageFileInput" accept="image/*" hidden />
+    <input type="file" id="audioFileInput" accept="audio/*" hidden />
+
+    <!-- Toast (Sonner) -->
+    <div class="toast-host">
+      <div class="toast" id="toast" role="status" aria-live="polite">
+        <span id="toastText">Lista actualizada</span>
+        <button class="toast-undo" id="toastUndoBtn" type="button">Deshacer</button>
+      </div>
+    </div>
+
+    <!-- Header -->
+    <header class="app-header">
+      <div class="header-top">
+        <span class="cycle-badge">Ciclo Semanal · Casa</span>
+        <span style="font-size: 12px; color: var(--text-muted);" id="pendingCountText">0 pendientes</span>
+      </div>
+      <h1 class="app-title">¿Qué falta?</h1>
+      <div class="summary-row">
+        <span>Estimado por comprar</span>
+        <span class="summary-total" id="totalEstimated">S/ 0.00</span>
+      </div>
+    </header>
+
+    <!-- Grocery List -->
+    <main class="list-scroll" id="listContainer"></main>
+
+    <!-- Floating AI Chat Bubble (Bottom-Right, Hideable to Screen Edge) -->
+    <div class="ai-fab-cluster" id="aiFabCluster">
+      <span class="orb-tooltip" id="orbTooltip">✨ Dime qué falta o manda foto</span>
+      <button class="edge-hide-btn" id="hideOrbBtn" type="button" title="Ocultar en el borde" aria-label="Ocultar globo en el borde">
+        ›
+      </button>
+      <button class="ai-orb-btn" id="openChatOrbBtn" type="button" aria-label="Abrir chat IA de despensa">
+        <!-- Sparkle / AI Orb Icon -->
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/>
+          <path d="M19 3v4"/>
+          <path d="M21 5h-4"/>
+          <path d="M5 17v2"/>
+          <path d="M6 18H4"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- Edge-Docked Tab (appears when AI bubble is hidden) -->
+    <button class="edge-restore-tab" id="restoreOrbTab" type="button" aria-label="Mostrar asistente IA">
+      <span>‹</span>
+      <span>✨ IA</span>
+    </button>
+
+    <!-- Backdrop -->
+    <div class="chat-backdrop" id="chatBackdrop"></div>
+
+    <!-- Floating Multimodal AI Chat Window -->
+    <section class="chat-window" id="chatWindow" aria-label="Chat IA de Despensa">
+      <div class="chat-header">
+        <div class="chat-brand">
+          <div class="mini-orb">✨</div>
+          <div>
+            <h2 class="chat-title">Despensa IA</h2>
+            <div class="chat-sub">Texto · Foto · Voz · Archivo de audio</div>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button class="close-btn" id="dockFromHeaderBtn" type="button" title="Ocultar en el borde">⇥</button>
+          <button class="close-btn" id="closeChatBtn" type="button" aria-label="Minimizar">✕</button>
+        </div>
+      </div>
+
+      <!-- Chat Feed -->
+      <div class="chat-scroll" id="chatFeed">
+        <div class="msg-ai">
+          <div class="ai-header">✨ Asistente listo</div>
+          <div style="font-size: 13px; color: var(--text-secondary); line-height: 1.45;">
+            Escríbeme, <strong>mándame una foto</strong> de tu refri o boleta, <strong>graba tu voz</strong> o <strong>adjunta un audio</strong>. Actualizo tu lista al instante.
+          </div>
+        </div>
+      </div>
+
+      <!-- Pending Attachment or Recording Banner -->
+      <div class="pending-bar" id="pendingBar">
+        <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+          <span class="pulse-dot" id="pendingDot" style="display:none;"></span>
+          <span id="pendingLabel" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;"></span>
+        </div>
+        <button type="button" id="pendingActionBtn" style="font-weight:700; font-size:12px; color:var(--accent-text);">Listo</button>
+      </div>
+
+      <!-- Multimodal Composer -->
+      <div class="composer">
+        <div class="composer-box">
+          <textarea
+            class="composer-input"
+            id="chatInput"
+            rows="1"
+            placeholder="Escribe qué falta o qué ya tienes…"
+            enterkeyhint="send"
+          ></textarea>
+
+          <div class="composer-actions">
+            <div class="media-tools">
+              <button class="tool-btn" id="pickImageBtn" type="button" title="Leer imagen o foto" aria-label="Subir imagen">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect width="18" height="18" x="3" y="3" rx="2" ry="2"/>
+                  <circle cx="9" cy="9" r="2"/>
+                  <path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>
+                </svg>
+                <span>Foto</span>
+              </button>
+              <button class="tool-btn" id="pickAudioBtn" type="button" title="Cargar archivo de audio" aria-label="Cargar audio">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M9 18V5l12-2v13"/>
+                  <circle cx="6" cy="18" r="3"/>
+                  <circle cx="18" cy="16" r="3"/>
+                </svg>
+                <span>Audio</span>
+              </button>
+              <button class="tool-btn" id="recordVoiceBtn" type="button" title="Grabar voz" aria-label="Grabar voz">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                  <line x1="12" x2="12" y1="19" y2="22"/>
+                </svg>
+                <span>Voz</span>
+              </button>
+            </div>
+
+            <button class="send-btn" id="sendBtn" type="button" aria-label="Enviar">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"/>
+                <polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    let items = [
+      { id: 1, name: "Huevos pardos (x15)", qty: 1, unit: "paq", price: 11.50, done: false, ai: false, justAdded: false },
+      { id: 2, name: "Arroz extra Costeño 5kg", qty: 1, unit: "bolsa", price: 22.90, done: false, ai: false, justAdded: false },
+      { id: 3, name: "Aceite vegetal 900ml", qty: 1, unit: "bot", price: 9.80, done: false, ai: false, justAdded: false },
+      { id: 4, name: "Pan de molde integral", qty: 1, unit: "paq", price: 8.50, done: false, ai: false, justAdded: false },
+      { id: 5, name: "Palta fuerte", qty: 4, unit: "und", price: 10.00, done: true, ai: false, justAdded: false }
+    ];
+
+    const catalogPrices = {
+      "leche": { name: "Leche Gloria azul (6-pack)", price: 24.90, unit: "pack", ambiguous: ["Leche Gloria azul", "Leche deslactosada"] },
+      "cafe": { name: "Café pasado Altomayo 200g", price: 18.50, unit: "frasco" },
+      "café": { name: "Café pasado Altomayo 200g", price: 18.50, unit: "frasco" },
+      "papa amarilla": { name: "Papa amarilla", price: 5.50, unit: "kg" },
+      "pollo": { name: "Pechuga de pollo", price: 16.80, unit: "kg" },
+      "detergente": { name: "Detergente Bolívar 2.6kg", price: 29.90, unit: "bolsa" },
+      "tomate": { name: "Tomate italiano", price: 4.50, unit: "kg" },
+      "tomates": { name: "Tomate italiano", price: 4.50, unit: "kg" },
+      "yogurt": { name: "Yogurt Gloria fresa 1L", price: 7.90, unit: "bot" },
+      "huevos": { name: "Huevos pardos (x15)", price: 11.50, unit: "paq" },
+      "arroz": { name: "Arroz extra Costeño 5kg", price: 22.90, unit: "bolsa" },
+      "aceite": { name: "Aceite vegetal 900ml", price: 9.80, unit: "bot" }
+    };
+
+    let previousSnapshot = null;
+    let toastTimer = null;
+    let nextId = 100;
+
+    const listContainer = document.getElementById("listContainer");
+    const totalEstimatedEl = document.getElementById("totalEstimated");
+    const pendingCountEl = document.getElementById("pendingCountText");
+    const toastEl = document.getElementById("toast");
+    const toastTextEl = document.getElementById("toastText");
+    const toastUndoBtn = document.getElementById("toastUndoBtn");
+
+    const aiFabCluster = document.getElementById("aiFabCluster");
+    const restoreOrbTab = document.getElementById("restoreOrbTab");
+    const chatWindow = document.getElementById("chatWindow");
+    const chatBackdrop = document.getElementById("chatBackdrop");
+    const chatFeed = document.getElementById("chatFeed");
+    const chatInput = document.getElementById("chatInput");
+
+    const imageFileInput = document.getElementById("imageFileInput");
+    const audioFileInput = document.getElementById("audioFileInput");
+    const pendingBar = document.getElementById("pendingBar");
+    const pendingDot = document.getElementById("pendingDot");
+    const pendingLabel = document.getElementById("pendingLabel");
+    const pendingActionBtn = document.getElementById("pendingActionBtn");
+    const recordVoiceBtn = document.getElementById("recordVoiceBtn");
+
+    // Hide tooltip after 5s so it stays clean
+    setTimeout(() => aiFabCluster.classList.add("hide-tip"), 5000);
+
+    function renderList() {
+      const pending = items.filter(i => !i.done);
+      const done = items.filter(i => i.done);
+
+      const total = pending.reduce((acc, i) => acc + i.price * i.qty, 0);
+      totalEstimatedEl.textContent = `S/ ${total.toFixed(2)}`;
+      pendingCountEl.textContent = `${pending.length} pendiente${pending.length === 1 ? "" : "s"}`;
+
+      let html = `<div class="section-label"><span>Por comprar</span><span>${pending.length}</span></div>`;
+      if (pending.length === 0) {
+        html += `<div class="card-group" style="padding:18px; text-align:center; color:var(--text-muted); font-size:13px;">Todo cubierto por ahora 🎉</div>`;
+      } else {
+        html += `<div class="card-group">` + pending.map((item, idx) => renderRow(item, idx)).join("") + `</div>`;
+      }
+
+      if (done.length > 0) {
+        html += `<div class="section-label"><span>Ya tengo / En carrito</span><span>${done.length}</span></div>`;
+        html += `<div class="card-group">` + done.map((item, idx) => renderRow(item, idx)).join("") + `</div>`;
+      }
+
+      listContainer.innerHTML = html;
+      setTimeout(() => items.forEach(i => { i.justAdded = false; }), 450);
+    }
+
+    function renderRow(item, idx) {
+      const stagger = item.justAdded ? `style="--stagger: ${Math.min(idx, 6) * 35}ms"` : "";
+      const rowCls = `item-row ${item.done ? "done" : ""} ${item.justAdded ? "just-added" : ""}`;
+      return `
+        <div class="${rowCls}" ${stagger}>
+          <button class="check-btn" type="button" onclick="toggleItem(${item.id})">${item.done ? "✓" : ""}</button>
+          <div class="item-info">
+            <div class="item-name">${item.name}</div>
+            <div class="item-meta">
+              ${item.ai ? `<span class="ai-tag">IA</span>` : ""}
+              <span>${item.unit}</span>
+            </div>
+          </div>
+          <span class="item-qty">×${item.qty}</span>
+          <span class="item-price">S/ ${(item.price * item.qty).toFixed(2)}</span>
+        </div>
+      `;
+    }
+
+    window.toggleItem = function(id) {
+      const target = items.find(i => i.id === id);
+      if (target) { target.done = !target.done; renderList(); }
+    };
+
+    function showToast(msg) {
+      toastTextEl.textContent = msg;
+      toastEl.classList.add("visible");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastEl.classList.remove("visible"), 4500);
+    }
+
+    toastUndoBtn.addEventListener("click", () => {
+      if (!previousSnapshot) return;
+      items = JSON.parse(JSON.stringify(previousSnapshot));
+      previousSnapshot = null;
+      toastEl.classList.remove("visible");
+      renderList();
+    });
+
+    // Open / Close Chat & Hide/Restore AI Bubble on Screen Edge
+    function openChat() {
+      restoreOrbTab.classList.remove("visible");
+      aiFabCluster.classList.remove("docked-hidden");
+      chatWindow.classList.add("open");
+      chatBackdrop.classList.add("open");
+      setTimeout(() => chatInput.focus(), 220);
+    }
+
+    function closeChat() {
+      chatWindow.classList.remove("open");
+      chatBackdrop.classList.remove("open");
+      chatInput.blur();
+    }
+
+    function hideBubbleToEdge() {
+      closeChat();
+      aiFabCluster.classList.add("docked-hidden");
+      restoreOrbTab.classList.add("visible");
+    }
+
+    function restoreBubbleFromEdge() {
+      restoreOrbTab.classList.remove("visible");
+      aiFabCluster.classList.remove("docked-hidden");
+    }
+
+    document.getElementById("openChatOrbBtn").addEventListener("click", openChat);
+    document.getElementById("closeChatBtn").addEventListener("click", closeChat);
+    chatBackdrop.addEventListener("click", closeChat);
+    document.getElementById("hideOrbBtn").addEventListener("click", hideBubbleToEdge);
+    document.getElementById("dockFromHeaderBtn").addEventListener("click", hideBubbleToEdge);
+    restoreOrbTab.addEventListener("click", restoreBubbleFromEdge);
+
+    // Core Multimodal AI Simulation
+    function processMultimodal({ text = "", imageUrl = null, imageCaption = "", audioName = "", audioDuration = "" }) {
+      previousSnapshot = JSON.parse(JSON.stringify(items));
+
+      // Render User Message
+      const userMsg = document.createElement("div");
+      userMsg.className = "msg-user";
+      if (imageUrl) {
+        userMsg.innerHTML += `<img class="msg-attachment-img" src="${imageUrl}" alt="Imagen adjunta" />`;
+      }
+      if (audioName) {
+        userMsg.innerHTML += `<div class="msg-audio-pill">🎵 <span>${audioName}</span> <span style="opacity:.7">(${audioDuration || "0:08"})</span></div>`;
+      }
+      if (text) {
+        const span = document.createElement("div");
+        span.textContent = text;
+        userMsg.appendChild(span);
+      } else if (imageCaption) {
+        const span = document.createElement("div");
+        span.textContent = imageCaption;
+        userMsg.appendChild(span);
+      }
+      chatFeed.appendChild(userMsg);
+
+      // Determine simulated interpretation text
+      const parseSource = text || (imageUrl ? "falta leche y yogurt, ya tengo aceite" : "falta pollo y 2kg de papa amarilla, ya tengo arroz");
+
+      const lower = parseSource.toLowerCase();
+      const added = [];
+      const markedHave = [];
+      let ambiguity = null;
+
+      const clauses = lower.split(/,|;|\bpero\b|\by\b/i).map(c => c.trim()).filter(Boolean);
+      let mode = "buy";
+
+      clauses.forEach(clause => {
+        if (/\b(ya tengo|tengo|ya compré|ya compre|hay|cubierto)\b/i.test(clause)) mode = "have";
+        else if (/\b(falta|se acabó|se acabo|queda poco|necesito|comprar|sin)\b/i.test(clause)) mode = "buy";
+
+        const qtyMatch = clause.match(/(\d+)\s*(?:kg|kilos?|paq|und)?/i);
+        const qty = qtyMatch ? parseInt(qtyMatch[1], 10) : 1;
+
+        const matchedKey = Object.keys(catalogPrices).find(k => clause.includes(k));
+        if (matchedKey) {
+          const info = catalogPrices[matchedKey];
+          if (mode === "have") {
+            const ex = items.find(i => i.name.toLowerCase().includes(matchedKey) && !i.done);
+            if (ex) { ex.done = true; markedHave.push(ex); }
+            else { markedHave.push({ id: ++nextId, name: info.name }); }
+          } else {
+            const exP = items.find(i => i.name.toLowerCase().includes(matchedKey) && !i.done);
+            if (exP) {
+              exP.qty += qty; exP.ai = true; exP.justAdded = true; added.push(exP);
+            } else {
+              const ni = { id: ++nextId, name: info.name, qty, unit: info.unit, price: info.price, done: false, ai: true, justAdded: true };
+              items.unshift(ni);
+              added.push(ni);
+            }
+            if (info.ambiguous && !clause.includes("azul") && !clause.includes("deslactosada")) {
+              ambiguity = { itemId: added[added.length - 1].id, options: info.ambiguous };
+            }
+          }
+        }
+      });
+
+      renderList();
+
+      const aiCard = document.createElement("div");
+      aiCard.className = "msg-ai";
+      let sourceNote = "⚡ Lista actualizada al instante";
+      if (imageUrl) sourceNote = "📷 Leí tu imagen y actualicé la lista";
+      if (audioName) sourceNote = "🎵 Transcribí tu audio y actualicé la lista";
+
+      let html = `<div class="ai-header">${sourceNote}</div>`;
+      if (audioName) {
+        html += `<div style="font-size:12px; color:var(--text-muted); margin-bottom:6px;"><em>"${parseSource}"</em></div>`;
+      }
+
+      if (added.length) {
+        html += `<div class="action-block buy"><div class="block-title">🛒 Agregado para comprar</div><div class="chip-wrap">`;
+        added.forEach(item => {
+          html += `
+            <span class="action-chip">
+              <span>${item.name}</span>
+              <button class="chip-step" type="button" onclick="adjustQty(${item.id}, -1)">−</button>
+              <strong id="chip-qty-${item.id}">${item.qty}</strong>
+              <button class="chip-step" type="button" onclick="adjustQty(${item.id}, 1)">+</button>
+            </span>`;
+        });
+        html += `</div></div>`;
+      }
+
+      if (markedHave.length) {
+        html += `<div class="action-block have"><div class="block-title">✅ Ya tienes en casa</div><div class="chip-wrap">`;
+        markedHave.forEach(item => { html += `<span class="action-chip">✓ ${item.name}</span>`; });
+        html += `</div></div>`;
+      }
+
+      if (ambiguity) {
+        html += `<div class="action-block ask"><div class="block-title">❓ ¿Cuál prefieres?</div><div class="chip-wrap">`;
+        ambiguity.options.forEach(opt => {
+          html += `<button class="action-chip" type="button" onclick="clarifyItem(${ambiguity.itemId}, '${opt}', this)">${opt}</button>`;
+        });
+        html += `</div></div>`;
+      }
+
+      aiCard.innerHTML = html;
+      chatFeed.appendChild(aiCard);
+      chatFeed.scrollTop = chatFeed.scrollHeight;
+
+      const summary = [];
+      if (added.length) summary.push(`${added.length} por comprar`);
+      if (markedHave.length) summary.push(`${markedHave.length} cubierto${markedHave.length > 1 ? "s" : ""}`);
+      showToast(summary.length ? summary.join(" · ") : "Procesado");
+    }
+
+    window.adjustQty = function(id, delta) {
+      const t = items.find(i => i.id === id);
+      if (!t) return;
+      t.qty = Math.max(1, t.qty + delta);
+      const el = document.getElementById(`chip-qty-${id}`);
+      if (el) el.textContent = t.qty;
+      renderList();
+    };
+
+    window.clarifyItem = function(id, newName, btn) {
+      const t = items.find(i => i.id === id);
+      if (t) {
+        t.name = newName;
+        renderList();
+        btn.style.background = "var(--accent-soft)";
+        btn.style.borderColor = "var(--accent)";
+        showToast(`Actualizado a ${newName}`);
+      }
+    };
+
+    // Real Image File Upload
+    document.getElementById("pickImageBtn").addEventListener("click", () => imageFileInput.click());
+    imageFileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const url = URL.createObjectURL(file);
+      processMultimodal({ imageUrl: url, imageCaption: `Foto: ${file.name}` });
+      imageFileInput.value = "";
+    });
+
+    // Real Audio File Upload
+    document.getElementById("pickAudioBtn").addEventListener("click", () => audioFileInput.click());
+    audioFileInput.addEventListener("change", (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      processMultimodal({ audioName: file.name, audioDuration: "0:11" });
+      audioFileInput.value = "";
+    });
+
+    // Voice Recording (MediaRecorder + Fallback Timer)
+    let isRecording = false;
+    let recSeconds = 0;
+    let recInterval = null;
+    let mediaRecorder = null;
+
+    async function toggleRecording() {
+      if (isRecording) {
+        stopRecording(true);
+        return;
+      }
+      isRecording = true;
+      recSeconds = 0;
+      recordVoiceBtn.classList.add("recording");
+      pendingBar.classList.add("active", "recording");
+      pendingDot.style.display = "inline-block";
+      pendingActionBtn.textContent = "Enviar voz";
+      pendingLabel.textContent = "Grabando voz… 0:00";
+
+      recInterval = setInterval(() => {
+        recSeconds++;
+        const s = String(recSeconds).padStart(2, "0");
+        pendingLabel.textContent = `Grabando voz… 0:${s}`;
+      }, 1000);
+
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(stream);
+          mediaRecorder.start();
+        } catch (_) {
+          // Permission denied or unavailable: keep simulated timer
+        }
+      }
+    }
+
+    function stopRecording(send) {
+      isRecording = false;
+      clearInterval(recInterval);
+      recordVoiceBtn.classList.remove("recording");
+      pendingBar.classList.remove("active", "recording");
+      pendingDot.style.display = "none";
+
+      if (mediaRecorder) {
+        try {
+          mediaRecorder.stream.getTracks().forEach(t => t.stop());
+          mediaRecorder.stop();
+        } catch (_) {}
+        mediaRecorder = null;
+      }
+
+      if (send) {
+        const dur = `0:${String(Math.max(2, recSeconds)).padStart(2, "0")}`;
+        processMultimodal({ audioName: "Nota de voz grabada", audioDuration: dur });
+      }
+    }
+
+    recordVoiceBtn.addEventListener("click", toggleRecording);
+    pendingActionBtn.addEventListener("click", () => {
+      if (isRecording) stopRecording(true);
+    });
+
+    // Quick Demo Pills
+    const demoSvgFridge = "data:image/svg+xml;utf8," + encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" width="240" height="150" viewBox="0 0 240 150">
+        <rect width="240" height="150" fill="#e2e8f0"/>
+        <rect x="20" y="18" width="200" height="52" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+        <rect x="20" y="80" width="200" height="52" rx="8" fill="#f8fafc" stroke="#cbd5e1"/>
+        <rect x="38" y="30" width="28" height="34" rx="4" fill="#3b82f6"/>
+        <rect x="76" y="38" width="42" height="26" rx="6" fill="#fef08a"/>
+        <circle cx="155" cy="106" r="14" fill="#ef4444"/>
+        <text x="120" y="142" font-family="sans-serif" font-size="11" fill="#475569" text-anchor="middle">Vista rápida de refrigeradora</text>
+      </svg>
+    `);
+
+    const quickPromptsEl = document.getElementById("quickPrompts");
+    if (quickPromptsEl) {
+      quickPromptsEl.addEventListener("click", (e) => {
+      const btn = e.target.closest("[data-demo]");
+      if (!btn) return;
+      const type = btn.dataset.demo;
+      if (type === "text") {
+        processMultimodal({ text: "Ya tengo huevos, falta leche y café" });
+      } else if (type === "photo") {
+        processMultimodal({ imageUrl: demoSvgFridge, imageCaption: "Foto de mi refri" });
+      } else if (type === "audio-file") {
+        processMultimodal({ audioName: "lista_mercado_casa.m4a", audioDuration: "0:09" });
+      }
+      });
+    }
+
+    // Auto-resize textarea cleanly without ugly scrollbars
+    function resizeChatInput() {
+      chatInput.style.height = "auto";
+      const nextHeight = Math.min(chatInput.scrollHeight, 96);
+      chatInput.style.height = nextHeight + "px";
+      chatInput.style.overflowY = chatInput.scrollHeight > 96 ? "auto" : "hidden";
+    }
+
+    chatInput.addEventListener("input", resizeChatInput);
+
+    // Text Send
+    function handleSendText() {
+      const val = chatInput.value.trim();
+      if (!val) return;
+      chatInput.value = "";
+      resizeChatInput();
+      processMultimodal({ text: val });
+    }
+
+    document.getElementById("sendBtn").addEventListener("click", handleSendText);
+    chatInput.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        handleSendText();
+      }
+    });
+
+    renderList();
+  </script>
+</body>
+</html>
